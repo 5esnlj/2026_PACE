@@ -25,7 +25,12 @@ def main():
     http = httpx.Client(base_url=args.base, timeout=90)
 
     def call(method, url, **kw):
-        r = http.request(method, url, **kw)
+        try:
+            r = http.request(method, url, **kw)
+        except httpx.ConnectError:
+            sys.exit(f"서버({args.base})에 연결할 수 없습니다. 다른 터미널에서 먼저 서버를 실행하세요:\n"
+                     '  $env:ALLOW_DEMO_RESET="true"\n'
+                     "  .\\.venv\\Scripts\\python.exe -m uvicorn backend.main:app --port 8000")
         if r.status_code != 200:
             sys.exit(f"FAIL {method} {url} -> {r.status_code} {r.text}")
         return r.json()
