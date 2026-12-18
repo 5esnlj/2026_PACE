@@ -11,14 +11,14 @@ backend/
   database.py        SQLite 스키마·시드·질의 (teams/outlines/evaluations/messages)
   routes/            student(GET teams, POST evaluate, POST chat), teacher(dashboard), demo(reset)
   services/          orchestrator(평가·대화 흐름), llm_client, search(외부 검색·원문 확인), replay, views
-  agents/roles.py    6개 에이전트 호출과 서버 검증 규칙
+  agents/roles.py    에이전트(A~J) 호출과 서버 검증 규칙
   prompts/*.md       에이전트별 프롬프트
 contracts/           JSON Schema, 예시, 시드 (원본 그대로)
 tests/               pytest (모의 LLM·모의 검색, 실제 외부 호출 없음)
 scripts/demo.py      실행 중인 서버로 시연 순서 1~7 자동 점검
 ```
 
-### 에이전트 6종
+### 에이전트 (평가 5종 + 대화 4종 + 표정 1종)
 
 | | 역할 | 비고 |
 |---|---|---|
@@ -27,9 +27,14 @@ scripts/demo.py      실행 중인 서버로 시연 순서 1~7 자동 점검
 | C | 근거 검증 | 검색·원문 확인 결과로만 검증, 신뢰성 점수 |
 | D | 관점·공정성 | 공정성 점수 |
 | E | 피드백 정리 | 최대 3개, 점수는 서버가 B/C/D에서 복사 |
-| F | 대화 | 반론·비판적 읽기·교차질문·상대 입장 시뮬레이션 (대화 모드별 프롬프트) |
+| F | 3차시 반론 대화 | `counterargument`. 학생이 고른 피드백으로 개요의 빈틈을 메우게 함 |
+| G | 표정 | 최근 대화를 보고 거부기 표정 선택 |
+| H | 4차시 비판적 읽기 | `critical_reading`. 상대 글의 약점을 원문 표현 → 이유 → 반대 논리 순으로 찾게 함 |
+| I | 4차시 반대 신문 점검 | `cross_examination`. 학생이 만든 질문을 날카롭게 다듬게 함 |
+| J | 4차시 상대 모둠 역할 | `opponent_simulation`. 상대 모둠이 되어 공개 글 내용으로만 존댓말로 답함 |
 
-평가 흐름: A → (B ‖ 검색→C ‖ D) → E. 대화는 F 한 번만 호출한다.
+평가 흐름: A → (B ‖ 검색→C ‖ D) → E. 대화는 모드에 맞는 에이전트(F·H·I·J) 하나를 호출한 뒤 G로 표정을 정한다.
+F·H·I는 공통 말투 `prompts/geobugi_persona.md`(깐깐하고 까칠한 코치, 마지막 문장은 `, 부기`로 끝냄)를 함께 쓴다. 말끝이 빠지면 서버가 붙이며, replay 응답에도 같은 규칙을 적용한다. J는 상대 모둠 역할이라 이 말투를 쓰지 않는다. 대화 에이전트에는 같은 맥락의 최근 메시지 12개(6번 주고받음)를 넘기고, 최근 답변이 연달아 질문이면 이번 답변은 판단으로 끝내도록 지시한다. 대화 에이전트 입출력 계약은 `FInput`/`FOutput`을 함께 쓴다.
 외부 검색(Brave Search API 기본)은 개요가 인용한 공개 출처(web/document, 가상 자료 제외)만 대상으로 하며, 원문을 서버가 직접 가져와 확인한 페이지만 C가 인용할 수 있다. 사설망·비 http(s)·리다이렉트·대용량·비텍스트는 차단한다. 검색 실패 시 `UNVERIFIABLE`, 가상 자료는 `SIMULATED`(신뢰성 null).
 
 교사 대시보드는 DB 조회만 하며 LLM·검색을 호출하지 않는다. 개요 버전 비교와 적응형 스캐폴딩은 구현하지 않았다.
@@ -65,7 +70,7 @@ $env:ALLOW_DEMO_RESET = "true"
 ## 모드
 
 - **replay**: `contracts/examples.json`의 시연 입력과 일치할 때만 저장된 결과를 반환한다. 서버 검증·DB 저장 경로는 live와 같다. 일치하지 않으면 `409 REPLAY_MISS`(저장 안 함). 외부 호출 없음.
-- **live**: 위 6개 에이전트와 외부 검색을 사용한다.
+- **live**: 위 에이전트(A~J)와 외부 검색을 사용한다.
 - 응답의 `origin`(`live`/`replay`)으로 구분되며 교사 화면에도 표시된다.
 
 ## API
@@ -84,7 +89,7 @@ $env:ALLOW_DEMO_RESET = "true"
 
 ### Upstage Solar Pro 4 연결
 
-`.env` (6개 에이전트가 모두 같은 모델을 사용):
+`.env` (모든 에이전트가 같은 모델을 사용):
 
 ```
 RUN_MODE=live
@@ -98,7 +103,7 @@ LLM_TIMEOUT_SECONDS=60
 
 ```
 .\.venv\Scripts\python.exe scripts\check_llm.py          # 연결 + 에이전트 A
-.\.venv\Scripts\python.exe scripts\check_llm.py --all    # A~G 전체
+.\.venv\Scripts\python.exe scripts\check_llm.py --all    # A~J 전체
 .\.venv\Scripts\python.exe scripts\check_llm.py --search # Brave 검색 키 점검(LLM 불필요)
 ```
 
@@ -114,7 +119,7 @@ Solar Pro 4는 추론(reasoning)이 기본 꺼져 있어 JSON 응답을 그대�
 > `scripts\demo.py`는 서버가 **다른 터미널에서 실행 중**(`ALLOW_DEMO_RESET=true`)이어야 합니다.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q                      # 모의 LLM/검색 30개, 키 불필요
+.\.venv\Scripts\python.exe -m pytest -q                      # 모의 LLM/검색 34개, 키 불필요
 .\.venv\Scripts\python.exe scripts\demo.py --mode replay     # 실행 중인 서버로 시연 점검
 .\.venv\Scripts\python.exe contracts\validate.py             # 계약 예시 검증
 ```
@@ -143,7 +148,7 @@ Invoke-RestMethod "$b/api/dashboard?lesson=3"
 
 ## 검증 범위
 
-pytest 28개와 replay 서버 시연(`scripts/demo.py`)을 통과했다. 실제 LLM·검색 API는 키가 없어 호출해 보지 않았으며, 모의 서버로만 검증했다. 실제 사용 전 소량으로 시험 호출을 권장한다.
+pytest 34개, replay 시연(`scripts/demo.py --mode replay`)과 Upstage Solar Pro 4 실제 생성(`scripts/check_llm.py --all`, `scripts/demo.py --mode live`)을 통과했다. 외부 검색(Brave)은 키를 아직 넣지 않아 모의 서버로만 검증했다. 실제 사용 전 소량으로 시험 호출을 권장한다.
 
 ## 프론트엔드 (React) 와 표정 Agent (G)
 
@@ -159,9 +164,9 @@ npm.cmd run dev      # http://localhost:5173
 ```
 
 - API 주소는 `frontend/.env`의 `VITE_API_BASE`(기본 `http://127.0.0.1:8000`)로 바꿉니다.
-- 7번째 Agent **G**는 최근 대화를 보고 거부기의 표정을 고릅니다. `POST /api/chat` 응답에 `expression` 필드
+- Agent **G**는 최근 대화를 보고 거부기의 표정을 고릅니다. `POST /api/chat` 응답에 `expression` 필드
   (`neutral|happy|angry|sad|curious|proud|shocked`)가 추가되었고, 프론트가 같은 이름의 이미지를 보여 줍니다.
-- live 모드에서 chat은 F → G 순으로 LLM을 2회 호출합니다. G가 실패하거나 잘못된 값을 내면 키워드 규칙으로 표정을 정하므로 대화는 끊기지 않습니다. replay 모드는 저장된 예시의 표정을 씁니다.
+- live 모드에서 chat은 대화 에이전트(F·H·I·J 중 하나) → G 순으로 LLM을 2회 호출합니다. G가 실패하거나 잘못된 값을 내면 키워드 규칙으로 표정을 정하므로 대화는 끊기지 않습니다. replay 모드는 저장된 예시의 표정을 씁니다.
 - replay 모드에서는 저장된 예시 문장만 응답하므로, 채팅창 위의 "예비 시연 문장" 버튼을 눌러 입력하세요.
 
 ### 화면 구성 (Figma `거부기 UI` 기준)

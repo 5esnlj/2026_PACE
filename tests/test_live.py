@@ -5,6 +5,7 @@ import httpx
 import pytest
 
 from backend import contracts
+from backend.agents.roles import add_bugi, strip_echo
 from tests.helpers import chat_reply, ex
 from tests.test_replay import assert_error, check
 
@@ -41,7 +42,7 @@ def test_scores_are_copied_from_b_c_d_not_e(live):
     assert body["result"]["scores"] == {"validity": 1, "reliability": None, "appropriateness": 1, "fairness": 1}
 
 
-def test_chat_calls_f_then_g_and_contexts_stay_separate(live):
+def test_chat_calls_mode_agent_then_g_and_contexts_stay_separate(live):
     client, llm = live
     eid = check("EvaluateResponse", client.post("/api/evaluate", json=ex("EvaluateRequest")))["evaluation_id"]
     before = llm.count
@@ -51,11 +52,14 @@ def test_chat_calls_f_then_g_and_contexts_stay_separate(live):
     assert r["expression"] == "curious" and len(llm.calls[-1][1]["messages"]) == 2
     r = check("ChatResponse", client.post("/api/chat", json=dict(ex("ChatRequest"), evaluation_id=eid, message="두 번째")))
     assert "h2" in r["reply"]  # 방금 저장된 3차시 대화 한 쌍만 이력으로 전달된다
-    for name in ("ChatRequest_4", "ChatRequest_cross_examination", "ChatRequest_opponent_simulation"):
+    for name, agent in (("ChatRequest_4", "H"), ("ChatRequest_cross_examination", "I"),
+                        ("ChatRequest_opponent_simulation", "J")):
         req = ex(name)
         reply = check("ChatResponse", client.post("/api/chat", json=req))["reply"]
-        assert f"[F:4:{req['mode']}:h0]" in reply  # 3차시와 다른 모드의 대화가 섞이지 않는다
-    payload = [p for a, p in llm.calls if a == "F"][-1]
+        assert f"[{agent}:4:{req['mode']}:h0]" in reply  # 3차시와 다른 모드의 대화가 섞이지 않는다
+        assert llm.calls[-2][0] == agent
+        assert reply.endswith(", 부기.") == (agent != "J")  # 상대 모둠 역할(J)은 거부기 말투를 쓰지 않는다
+    payload = [p for a, p in llm.calls if a == "J"][-1]
     assert set(payload) == {"request", "target", "history"}
     assert "evaluation" not in json.dumps(payload) and "analysis" not in json.dumps(payload)
     again = check("ChatResponse", client.post("/api/chat", json=ex("ChatRequest_4")))["reply"]
@@ -194,7 +198,7 @@ def test_f_reply_that_echoes_student_message_is_trimmed(live):
     msg = "그냥 우리 말이 맞아!"
     llm.overrides["F"] = lambda p: {"reply": msg + " 답답할 수 있지. 상대는 뭐라고 물을까?"}
     r = check("ChatResponse", client.post("/api/chat", json=dict(ex("ChatRequest"), evaluation_id=eid, message=msg)))
-    assert r["reply"] == "답답할 수 있지. 상대는 뭐라고 물을까?"
+    assert r["reply"] == "답답할 수 있지. 상대는 뭐라고 물을까, 부기?"
 
 
 def test_f_retries_once_when_reply_repeats_previous_question(live):
@@ -204,6 +208,35 @@ def test_f_retries_once_when_reply_repeats_previous_question(live):
     replies = iter([same, same, "그럼 어디서 100명을 고르면 좋을까?"])
     llm.overrides["F"] = lambda p: {"reply": next(replies)}
     req = dict(ex("ChatRequest"), evaluation_id=eid)
-    assert check("ChatResponse", client.post("/api/chat", json=req))["reply"] == same
+    assert check("ChatResponse", client.post("/api/chat", json=req))["reply"] == "그 설문 20명이 주민 전체를 대표할 수 있을까, 부기?"
     r = check("ChatResponse", client.post("/api/chat", json=dict(req, message="100명이면 돼?")))
-    assert r["reply"] == "그럼 어디서 100명을 고르면 좋을까?"
+    assert r["reply"] == "그럼 어디서 100명을 고르면 좋을까, 부기?"
+
+
+def test_add_bugi_ending():
+    assert add_bugi("근거가 부족해.") == "근거가 부족해, 부기."
+    assert add_bugi("다시 생각해 볼래?") == "다시 생각해 볼래, 부기?"
+    assert add_bugi("이미 붙였어, 부기!") == "이미 붙였어, 부기!"
+    assert add_bugi("마침표 없음") == "마침표 없음, 부기."
+    assert add_bugi("느낌이야, 부기. 근거를 대, 부기.") == "느낌이야. 근거를 대, 부기."
+    assert add_bugi("나는 거부기. 근거를 대.") == "나는 거부기. 근거를 대, 부기."
+
+
+def test_strip_echo_drops_quoted_lead_sentence():
+    msg = "주차 문제만 있는데 대여 자체를 막으니까?"
+    assert strip_echo(msg + "'라고 짚은 건 맞아. 근거를 대.", msg) == "근거를 대."
+    assert strip_echo(msg + " 근거가 없어.", msg) == "근거가 없어."
+
+
+def test_repeated_questions_push_next_reply_to_a_judgment(live):
+    client, llm = live
+    eid = check("EvaluateResponse", client.post("/api/evaluate", json=ex("EvaluateRequest")))["evaluation_id"]
+    replies = iter(["몇 명에게 물었어?", "어디서 골랐어?", "그럼 근거 칸에 표본을 밝혀야 해.", "있었어, 없었어?"])
+    llm.overrides["F"] = lambda p: {"reply": next(replies)}
+    req = dict(ex("ChatRequest"), evaluation_id=eid)
+    for msg in ("20명", "동네에서", "그럼 어떻게 해?", "모르겠어"):
+        client.post("/api/chat", json=dict(req, message=msg))
+    systems = [s for a, s in llm.systems if a == "F"]
+    assert "질문하지 말고" not in systems[1] and "질문하지 말고" in systems[2]
+    assert "이번 답변 지시" in systems[3] and "이번 답변 지시" not in systems[2]
+    assert "깐깐하고 까칠한" in systems[0]

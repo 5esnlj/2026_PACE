@@ -1,7 +1,7 @@
 """LLM(Solar 등 OpenAI 호환 API) 연결 점검. 서버 없이 .env/환경변수만으로 실행한다.
 
 사용: python scripts/check_llm.py            # 1) 단순 JSON 호출  2) 에이전트 A 실제 호출
-      python scripts/check_llm.py --all      # 6개 에이전트 전체(평가 파이프라인 + F 대화)
+      python scripts/check_llm.py --all      # 에이전트 A~J 전체(평가 파이프라인 + 대화 F·H·I·J + 표정 G)
 """
 import argparse
 import asyncio
@@ -40,12 +40,13 @@ async def main(run_all):
         focus = next(f for f in e["feedback"] if f["feedback_id"] == ex("ChatRequest")["feedback_id"]) \
             if any(f["feedback_id"] == ex("ChatRequest")["feedback_id"] for f in e["feedback"]) else e["feedback"][0]
         req3 = dict(ex("ChatRequest"), feedback_id=focus["feedback_id"])
-        f3 = await roles.run_f(llm, {"request": req3, "outline": case["outline"], "focus": focus, "history": []})
-        print("[F 3차시]", f3)
-        req4 = ex("ChatRequest_4")
+        f3 = await roles.run_chat(llm, {"request": req3, "outline": case["outline"], "focus": focus, "history": []})
+        print("[F 3차시 반론]", f3)
         target = {"outline_id": 2, "team_id": 2, "outline": db.get_outline(2)["outline"]}
-        f4 = await roles.run_f(llm, {"request": req4, "target": target, "history": []})
-        print("[F 4차시]", f4)
+        for name in ("ChatRequest_4", "ChatRequest_cross_examination", "ChatRequest_opponent_simulation"):
+            req4 = ex(name)
+            agent = roles.CHAT_AGENTS[req4["mode"]][0]
+            print(f"[{agent} {req4['mode']}]", await roles.run_chat(llm, {"request": req4, "target": target, "history": []}))
         msgs = [{"role": "user", "content": req3["message"], "origin": "live"},
                 {"role": "assistant", "content": f3, "origin": "live"}]
         print("[G 표정]", await roles.run_g(llm, msgs))
