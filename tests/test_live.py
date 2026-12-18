@@ -1,0 +1,179 @@
+"""live 모드(모의 LLM·모의 검색) 테스트. 실제 외부 호출은 하지 않는다."""
+import json
+
+import httpx
+import pytest
+
+from backend import contracts
+from tests.helpers import chat_reply, ex
+from tests.test_replay import assert_error, check
+
+RESET_LIVE = {"confirm": "RESET_DEMO", "run_mode": "live"}
+
+
+@pytest.fixture
+def live(make_client, mock_llm):
+    c = make_client("live", llm=mock_llm)
+    c.post("/api/demo/reset", json=RESET_LIVE)
+    return c, mock_llm
+
+
+def test_evaluate_runs_a_then_parallel_bcd_then_e(live):
+    client, llm = live
+    body = check("EvaluateResponse", client.post("/api/evaluate", json=ex("EvaluateRequest")))
+    assert body["origin"] == "live" and llm.count == 5
+    order = [a for kind, a in llm.events if kind == "start"]
+    assert order[0] == "A" and order[-1] == "E" and set(order[1:4]) == {"B", "C", "D"}
+    ends = {a: i for i, (k, a) in enumerate(llm.events) if k == "end"}
+    starts = {a: i for i, (k, a) in enumerate(llm.events) if k == "start"}
+    assert ends["A"] < min(starts[x] for x in "BCD")
+    assert max(starts[x] for x in "BCD") < min(ends[x] for x in "BCD")  # 병렬 실행
+    assert ends["E"] > max(ends[x] for x in "BCD")
+    assert body["result"]["scores"] == ex("EOutput")["scores"]
+
+
+def test_scores_are_copied_from_b_c_d_not_e(live):
+    client, llm = live
+    wrong = ex("EOutput")
+    wrong["scores"] = {"validity": 2, "reliability": 2, "appropriateness": 2, "fairness": 2}
+    llm.overrides["E"] = lambda p: wrong
+    body = check("EvaluateResponse", client.post("/api/evaluate", json=ex("EvaluateRequest")))
+    assert body["result"]["scores"] == {"validity": 1, "reliability": None, "appropriateness": 1, "fairness": 1}
+
+
+def test_chat_calls_only_f_and_contexts_stay_separate(live):
+    client, llm = live
+    eid = check("EvaluateResponse", client.post("/api/evaluate", json=ex("EvaluateRequest")))["evaluation_id"]
+    before = llm.count
+    r = check("ChatResponse", client.post("/api/chat", json=dict(ex("ChatRequest"), evaluation_id=eid)))
+    assert r["origin"] == "live" and r["reply"].startswith("[F:3:counterargument:h0]")
+    assert llm.count == before + 1 and llm.calls[-1][0] == "F"
+    r = check("ChatResponse", client.post("/api/chat", json=dict(ex("ChatRequest"), evaluation_id=eid, message="두 번째")))
+    assert "h2" in r["reply"]  # 방금 저장된 3차시 대화 한 쌍만 이력으로 전달된다
+    for name in ("ChatRequest_4", "ChatRequest_cross_examination", "ChatRequest_opponent_simulation"):
+        req = ex(name)
+        reply = check("ChatResponse", client.post("/api/chat", json=req))["reply"]
+        assert f"[F:4:{req['mode']}:h0]" in reply  # 3차시와 다른 모드의 대화가 섞이지 않는다
+    payload = llm.calls[-1][1]
+    assert set(payload) == {"request", "target", "history"}
+    assert "evaluation" not in json.dumps(payload) and "analysis" not in json.dumps(payload)
+    again = check("ChatResponse", client.post("/api/chat", json=ex("ChatRequest_4")))["reply"]
+    assert "h2" in again
+
+
+def test_teacher_dashboard_reads_db_only(live):
+    client, llm = live
+    eid = check("EvaluateResponse", client.post("/api/evaluate", json=ex("EvaluateRequest")))["evaluation_id"]
+    client.post("/api/chat", json=dict(ex("ChatRequest"), evaluation_id=eid))
+    calls = llm.count
+    for url in ("/api/dashboard?lesson=3", "/api/dashboard/1?lesson=3", "/api/dashboard?lesson=4",
+                "/api/dashboard/1?lesson=4"):
+        assert client.get(url).status_code == 200
+    assert llm.count == calls
+    assert check("DashboardResponse", client.get("/api/dashboard?lesson=3"))["teams"][0]["origin"] == "live"
+
+
+def test_revision_shows_latest_evaluation_and_keeps_old_chat(live):
+    client, llm = live
+    first = check("EvaluateResponse", client.post("/api/evaluate", json=ex("EvaluateRequest")))
+    client.post("/api/chat", json=dict(ex("ChatRequest"), evaluation_id=first["evaluation_id"]))
+    revised = ex("EvaluateRequest")
+    revised["outline"]["claim"] = "오후 11시 이후 야외 좌석을 제한하자."
+    second = check("EvaluateResponse", client.post("/api/evaluate", json=revised))
+    assert second["outline_id"] != first["outline_id"]
+    view = check("TeamViewResponse", client.get("/api/teams/1?lesson=3"))
+    assert view["evaluation"]["evaluation_id"] == second["evaluation_id"]
+    assert view["outline"]["claim"].startswith("오후 11시") and view["history"] == []
+    detail = check("DetailResponse", client.get("/api/dashboard/1?lesson=3"))
+    assert len(detail["history"]) == 2  # 이전 평가에 연결된 대화도 교사 상세에는 남는다
+    stale = dict(ex("ChatRequest"), evaluation_id=first["evaluation_id"])
+    assert_error(client.post("/api/chat", json=stale), 409, "STALE_CONTEXT")
+
+
+def test_failed_evaluation_keeps_last_good_state(live):
+    client, llm = live
+    llm.overrides["B"] = lambda p: {"validity": 3, "appropriateness": 1, "findings": []}
+    assert_error(client.post("/api/evaluate", json=ex("EvaluateRequest")), 502, "MODEL_FAILED")
+    assert check("TeamViewResponse", client.get("/api/teams/1?lesson=3"))["evaluation"] is None
+    assert [a for a, _ in llm.calls].count("B") == 2  # 재시도는 1회뿐
+
+
+def test_invalid_json_retries_once_then_recovers_or_fails(live):
+    client, llm = live
+    llm.fail_times["A"] = 1
+    check("EvaluateResponse", client.post("/api/evaluate", json=ex("EvaluateRequest")))
+    llm.fail_times["F"] = 2
+    eid = check("TeamViewResponse", client.get("/api/teams/1?lesson=3"))["evaluation"]["evaluation_id"]
+    assert_error(client.post("/api/chat", json=dict(ex("ChatRequest"), evaluation_id=eid)), 502, "MODEL_FAILED")
+    assert check("DashboardResponse", client.get("/api/dashboard?lesson=3"))["total_chat_turns"] == 0
+
+
+def test_server_rejects_bad_model_output(live):
+    client, llm = live
+    bad = ex("EOutput")
+    bad["feedback"][0]["path"] = "/evidence/7/text"
+    llm.overrides["E"] = lambda p: bad
+    assert_error(client.post("/api/evaluate", json=ex("EvaluateRequest")), 502, "MODEL_FAILED")
+    dup = ex("EOutput")
+    dup["feedback"] = dup["feedback"] * 2
+    llm.overrides["E"] = lambda p: dup
+    assert_error(client.post("/api/evaluate", json=ex("EvaluateRequest")), 502, "MODEL_FAILED")
+
+
+def test_timeout_and_missing_key_fail_without_replay_fallback(make_client):
+    def slow(request):
+        raise httpx.ReadTimeout("timeout", request=request)
+
+    c = make_client("live", llm=slow)
+    c.post("/api/demo/reset", json=RESET_LIVE)
+    assert_error(c.post("/api/evaluate", json=ex("EvaluateRequest")), 502, "MODEL_FAILED")
+
+    nokey = make_client("live", db_name="nokey.db", llm=None)
+    nokey.app.state.ctx.settings.llm_api_key = ""
+    nokey.post("/api/demo/reset", json=RESET_LIVE)
+    assert_error(nokey.post("/api/evaluate", json=ex("EvaluateRequest")), 502, "MODEL_FAILED")
+    assert check("TeamViewResponse", nokey.get("/api/teams/1?lesson=3"))["evaluation"] is None
+
+
+def test_reset_discards_in_flight_result(live):
+    import asyncio
+
+    client, llm = live
+    ctx = client.app.state.ctx
+
+    async def scenario():
+        from backend.services import orchestrator
+
+        task = asyncio.create_task(orchestrator.evaluate(ctx, ex("EvaluateRequest")))
+        await asyncio.sleep(0.02)
+        ctx.db.reset()
+        ctx.generation += 1
+        return await asyncio.gather(task, return_exceptions=True)
+
+    result = asyncio.run(scenario())[0]
+    assert getattr(result, "code", None) == "STALE_CONTEXT"
+    assert check("TeamViewResponse", client.get("/api/teams/1?lesson=3"))["evaluation"] is None
+
+
+def test_sequential_requests_for_same_team(live):
+    client, llm = live
+    import asyncio
+
+    from backend.services import orchestrator
+
+    ctx = client.app.state.ctx
+
+    async def scenario():
+        return await asyncio.gather(*[orchestrator.evaluate(ctx, ex("EvaluateRequest")) for _ in range(2)])
+
+    a, b = asyncio.run(scenario())
+    starts = [x for k, x in llm.events if k == "start"]
+    assert starts[:5] == ["A", *starts[1:4], "E"] and starts[5] == "A"  # 첫 평가가 끝난 뒤 다음 평가 시작
+    assert b["evaluation_id"] == a["evaluation_id"] + 1
+
+
+def test_live_works_with_all_agent_inputs_valid_contracts(live):
+    client, llm = live
+    client.post("/api/evaluate", json=ex("EvaluateRequest"))
+    for agent, payload in llm.calls:
+        contracts.check(agent + "Input", payload)

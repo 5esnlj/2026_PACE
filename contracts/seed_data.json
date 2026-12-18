@@ -1,0 +1,199 @@
+{
+  "teams": [
+    {
+      "team": {
+        "team_id": 1,
+        "name": "A모둠",
+        "region": "연남동",
+        "topic": "도시화",
+        "problem": "야간 소음",
+        "stakeholders": [
+          "주민",
+          "상인"
+        ],
+        "sources": [
+          {
+            "id": "S1",
+            "kind": "field",
+            "title": "가상 설문",
+            "url": null,
+            "excerpt": "20명 중 10명이 야간 소음 선택",
+            "simulated": true
+          }
+        ]
+      },
+      "outline": {
+        "claim": "오후 10시 이후 야외 좌석을 제한하자.",
+        "reasons": [
+          "야간 소음으로 주민이 불편하다."
+        ],
+        "evidence": [
+          {
+            "text": "주민 20명 중 10명이 야간 소음을 선택했다.",
+            "source_ids": [
+              "S1"
+            ]
+          }
+        ],
+        "counterargument": "상인 매출이 감소할 수 있다.",
+        "rebuttal": "실내 영업이 가능해 영향은 작을 것이다."
+      },
+      "outline_id": 1,
+      "evaluation": null,
+      "history": []
+    },
+    {
+      "team": {
+        "team_id": 2,
+        "name": "B모둠",
+        "region": "연남동",
+        "topic": "교통",
+        "problem": "무단 주차",
+        "stakeholders": [
+          "주민",
+          "이용자"
+        ],
+        "sources": []
+      },
+      "outline_id": 2,
+      "outline": {
+        "claim": "공유 킥보드 대여를 전면 금지하자.",
+        "reasons": [
+          "무단 주차 문제를 줄여야 한다."
+        ],
+        "evidence": [],
+        "counterargument": null,
+        "rebuttal": null
+      },
+      "evaluation": {
+        "evaluation_id": 102,
+        "outline_id": 2,
+        "origin": "replay",
+        "result": {
+          "scores": {
+            "validity": 1,
+            "reliability": null,
+            "appropriateness": 0,
+            "fairness": 0
+          },
+          "feedback": [
+            {
+              "feedback_id": "F01",
+              "path": "/evidence",
+              "criteria": [
+                "validity",
+                "appropriateness"
+              ],
+              "issue": "조사 근거 누락",
+              "revision_goal": "근거 확인",
+              "question": "이 정책이 필요한 이유를 어떤 자료로 설명할 수 있을까?"
+            }
+          ]
+        }
+      },
+      "history": []
+    },
+    {
+      "team": {
+        "team_id": 3,
+        "name": "C모둠",
+        "region": "연남동",
+        "topic": "산업화",
+        "problem": "빈 공장 방치",
+        "stakeholders": [
+          "주민",
+          "소유주"
+        ],
+        "sources": []
+      },
+      "outline_id": 3,
+      "outline": {
+        "claim": "빈 공장을 문화시설로 바꾸자.",
+        "reasons": [
+          "빈 공장 방치 문제를 줄여야 한다."
+        ],
+        "evidence": [],
+        "counterargument": null,
+        "rebuttal": null
+      },
+      "evaluation": {
+        "evaluation_id": 103,
+        "outline_id": 3,
+        "origin": "replay",
+        "result": {
+          "scores": {
+            "validity": 1,
+            "reliability": null,
+            "appropriateness": 0,
+            "fairness": 0
+          },
+          "feedback": [
+            {
+              "feedback_id": "F01",
+              "path": "/evidence",
+              "criteria": [
+                "validity",
+                "appropriateness"
+              ],
+              "issue": "조사 근거 누락",
+              "revision_goal": "근거 확인",
+              "question": "이 정책이 필요한 이유를 어떤 자료로 설명할 수 있을까?"
+            }
+          ]
+        }
+      },
+      "history": []
+    },
+    {
+      "team": {
+        "team_id": 4,
+        "name": "D모둠",
+        "region": "연남동",
+        "topic": "과학기술",
+        "problem": "무인 매장 이용 불편",
+        "stakeholders": [
+          "주민",
+          "점주"
+        ],
+        "sources": []
+      },
+      "outline_id": 4,
+      "outline": {
+        "claim": "무인 매장에 호출벨을 설치하자.",
+        "reasons": [
+          "무인 매장 이용 불편 문제를 줄여야 한다."
+        ],
+        "evidence": [],
+        "counterargument": null,
+        "rebuttal": null
+      },
+      "evaluation": {
+        "evaluation_id": 104,
+        "outline_id": 4,
+        "origin": "replay",
+        "result": {
+          "scores": {
+            "validity": 1,
+            "reliability": null,
+            "appropriateness": 0,
+            "fairness": 0
+          },
+          "feedback": [
+            {
+              "feedback_id": "F01",
+              "path": "/evidence",
+              "criteria": [
+                "validity",
+                "appropriateness"
+              ],
+              "issue": "조사 근거 누락",
+              "revision_goal": "근거 확인",
+              "question": "이 정책이 필요한 이유를 어떤 자료로 설명할 수 있을까?"
+            }
+          ]
+        }
+      },
+      "history": []
+    }
+  ]
+}

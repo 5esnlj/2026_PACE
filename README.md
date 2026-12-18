@@ -1,1 +1,141 @@
-# 2026_-_AI-_PACE
+# 거부기(Geobugi) 백엔드 — 시연용 프로토타입 (STEP 6~10)
+
+Python · FastAPI · SQLite. JSON 입출력은 `contracts/contracts.json`(JSON Schema)을 그대로 따르며, 요청·응답 모두 서버에서 검증한다. 프론트엔드는 이 저장소에서 수정하지 않는다.
+
+## 구성
+
+```
+backend/
+  main.py            앱 생성, 오류 형식 {code, message}, CORS
+  config.py          환경변수 → Settings (.env 지원)
+  database.py        SQLite 스키마·시드·질의 (teams/outlines/evaluations/messages)
+  routes/            student(GET teams, POST evaluate, POST chat), teacher(dashboard), demo(reset)
+  services/          orchestrator(평가·대화 흐름), llm_client, search(외부 검색·원문 확인), replay, views
+  agents/roles.py    6개 에이전트 호출과 서버 검증 규칙
+  prompts/*.md       에이전트별 프롬프트
+contracts/           JSON Schema, 예시, 시드 (원본 그대로)
+tests/               pytest (모의 LLM·모의 검색, 실제 외부 호출 없음)
+scripts/demo.py      실행 중인 서버로 시연 순서 1~7 자동 점검
+```
+
+### 에이전트 6종
+
+| | 역할 | 비고 |
+|---|---|---|
+| A | 구조 분석 | 개요 → 구조 |
+| B | 논리 검토 | 타당성·적절성 점수 |
+| C | 근거 검증 | 검색·원문 확인 결과로만 검증, 신뢰성 점수 |
+| D | 관점·공정성 | 공정성 점수 |
+| E | 피드백 정리 | 최대 3개, 점수는 서버가 B/C/D에서 복사 |
+| F | 대화 | 반론·비판적 읽기·교차질문·상대 입장 시뮬레이션 (대화 모드별 프롬프트) |
+
+평가 흐름: A → (B ‖ 검색→C ‖ D) → E. 대화는 F 한 번만 호출한다.
+외부 검색(Brave Search API 기본)은 개요가 인용한 공개 출처(web/document, 가상 자료 제외)만 대상으로 하며, 원문을 서버가 직접 가져와 확인한 페이지만 C가 인용할 수 있다. 사설망·비 http(s)·리다이렉트·대용량·비텍스트는 차단한다. 검색 실패 시 `UNVERIFIABLE`, 가상 자료는 `SIMULATED`(신뢰성 null).
+
+교사 대시보드는 DB 조회만 하며 LLM·검색을 호출하지 않는다. 개요 버전 비교와 적응형 스캐폴딩은 구현하지 않았다.
+
+## 실행
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env        # 필요 시 수정
+$env:ALLOW_DEMO_RESET = "true"
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --port 8000
+```
+
+(macOS/Linux: `source .venv/bin/activate` 후 동일하게 실행)
+
+## 환경변수
+
+| 이름 | 기본값 | 설명 |
+|---|---|---|
+| `RUN_MODE` | `replay` | `replay`(키 불필요 예비 시연) / `live`(실제 생성). 초기화 요청으로도 바꿀 수 있음 |
+| `DB_PATH` | `./data/geobugi-demo.db` | SQLite 파일. 재시작해도 데이터 유지 |
+| `ALLOW_DEMO_RESET` | `false` | `true`일 때만 `POST /api/demo/reset` 허용 |
+| `FRONTEND_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | CORS 허용 출처 |
+| `LLM_BASE_URL` | – | OpenAI 호환 Chat Completions 주소 (예: `https://api.openai.com/v1`) |
+| `LLM_MODEL` / `LLM_API_KEY` | – | live에서 필수 |
+| `SEARCH_API_URL` / `SEARCH_API_KEY` | – | Brave Search API (`https://api.search.brave.com/res/v1/web/search`). 없으면 출처 URL 원문 확인만 수행 |
+| `LLM_TIMEOUT_SECONDS` / `SEARCH_TIMEOUT_SECONDS` | 25 / 6 | 시간 제한 |
+
+키는 코드·로그·저장소에 남기지 않는다(`.env`는 git 제외). live에서 키가 없거나 실패하면 `502 MODEL_FAILED`를 반환하며 replay로 자동 전환하지 않는다.
+
+## 모드
+
+- **replay**: `contracts/examples.json`의 시연 입력과 일치할 때만 저장된 결과를 반환한다. 서버 검증·DB 저장 경로는 live와 같다. 일치하지 않으면 `409 REPLAY_MISS`(저장 안 함). 외부 호출 없음.
+- **live**: 위 6개 에이전트와 외부 검색을 사용한다.
+- 응답의 `origin`(`live`/`replay`)으로 구분되며 교사 화면에도 표시된다.
+
+## API
+
+| 메서드 | 경로 | 설명 |
+|---|---|---|
+| GET | `/api/teams/{team_id}?lesson=3\|4` | 학생 화면 데이터 (team 1만) |
+| POST | `/api/evaluate` | 개요 평가 (3차시) |
+| POST | `/api/chat` | 3차시 반론 / 4차시 3개 모드 대화 |
+| GET | `/api/dashboard?lesson=` | 교사 대시보드 |
+| GET | `/api/dashboard/{team_id}?lesson=` | 모둠 상세 |
+| POST | `/api/demo/reset` | 데모 초기화 (`{"confirm":"RESET_DEMO","run_mode":"replay"}`) |
+
+오류: `422 INVALID_INPUT`, `404 NOT_FOUND`, `409 STALE_CONTEXT / REPLAY_MISS`, `403 RESET_DISABLED`, `502 MODEL_FAILED`.
+시드 평가 ID가 102–104이므로 첫 평가는 `evaluation_id: 105`가 된다(예시 문서의 101과 다름). 대화 요청에는 응답으로 받은 ID를 사용한다.
+
+### Upstage Solar Pro 4 연결
+
+`.env` (6개 에이전트가 모두 같은 모델을 사용):
+
+```
+RUN_MODE=live
+LLM_BASE_URL=https://api.upstage.ai/v1
+LLM_MODEL=solar-pro-4
+LLM_API_KEY=up_xxxxxxxx
+LLM_TIMEOUT_SECONDS=60
+```
+
+단계별 점검 (PowerShell, 서버 없이):
+
+```
+.\.venv\Scripts\python.exe scripts\check_llm.py          # 연결 + 에이전트 A
+.\.venv\Scripts\python.exe scripts\check_llm.py --all    # A~F 전체
+```
+
+서버로 확인: `ALLOW_DEMO_RESET=true`로 서버 실행 → `.\.venv\Scripts\python.exe scripts\demo.py --mode live`.
+Solar Pro 4는 추론(reasoning)이 기본 꺼져 있어 JSON 응답을 그대로 사용합니다.
+
+### 테스트
+
+> 명령어만 복사하세요. ` ``` ` 줄까지 PowerShell에 붙여넣으면 `CommandNotFoundException`이 납니다.
+> `scripts\demo.py`는 서버가 **다른 터미널에서 실행 중**(`ALLOW_DEMO_RESET=true`)이어야 합니다.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q                      # 모의 LLM/검색 28개, 키 불필요
+.\.venv\Scripts\python.exe scripts\demo.py --mode replay     # 실행 중인 서버로 시연 점검
+.\.venv\Scripts\python.exe contracts\validate.py             # 계약 예시 검증
+```
+
+수동 호출 예 (PowerShell):
+
+```powershell
+$b = "http://127.0.0.1:8000"
+Invoke-RestMethod -Method Post "$b/api/demo/reset" -ContentType "application/json" -Body '{"confirm":"RESET_DEMO","run_mode":"replay"}'
+Invoke-RestMethod "$b/api/dashboard?lesson=3"
+```
+
+`evaluate`/`chat` 본문은 `contracts/examples.json`의 `EvaluateRequest`, `ChatRequest*` payload를 사용한다.
+
+## 시연 순서
+
+1. `POST /api/demo/reset` (replay 또는 live) 후 교사 대시보드(3차시): 4개 모둠, 대화 0회, A모둠 waiting.
+2. A모둠 개요 평가 → 점수 1 / null / 1 / 1, 첫 피드백 `/claim`.
+3. 3차시 반론 대화 1회.
+4. 대시보드 갱신: A모둠 active, 대화 1회. 상세에서 대화 확인.
+5. 4차시: 비판적 읽기 → 교차질문 → 상대 입장 시뮬레이션 (대상은 공개된 2번 개요).
+6. 4차시 대시보드: A모둠 대화 3회, 점수 없음.
+7. 3차시 기록이 4차시와 섞이지 않음을 확인.
+
+장애 시: 실제 생성이 실패하면 `reset`으로 `run_mode: "replay"`를 지정해 예비 시연으로 전환한다.
+
+## 검증 범위
+
+pytest 28개와 replay 서버 시연(`scripts/demo.py`)을 통과했다. 실제 LLM·검색 API는 키가 없어 호출해 보지 않았으며, 모의 서버로만 검증했다. 실제 사용 전 소량으로 시험 호출을 권장한다.

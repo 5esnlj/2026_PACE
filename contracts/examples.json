@@ -1,0 +1,1159 @@
+{
+  "Seed": {
+    "contract": "Seed",
+    "payload": {
+      "teams": [
+        {
+          "team": {
+            "team_id": 1,
+            "name": "A모둠",
+            "region": "연남동",
+            "topic": "도시화",
+            "problem": "야간 소음",
+            "stakeholders": [
+              "주민",
+              "상인"
+            ],
+            "sources": [
+              {
+                "id": "S1",
+                "kind": "field",
+                "title": "가상 설문",
+                "url": null,
+                "excerpt": "20명 중 10명이 야간 소음 선택",
+                "simulated": true
+              }
+            ]
+          },
+          "outline": {
+            "claim": "오후 10시 이후 야외 좌석을 제한하자.",
+            "reasons": [
+              "야간 소음으로 주민이 불편하다."
+            ],
+            "evidence": [
+              {
+                "text": "주민 20명 중 10명이 야간 소음을 선택했다.",
+                "source_ids": [
+                  "S1"
+                ]
+              }
+            ],
+            "counterargument": "상인 매출이 감소할 수 있다.",
+            "rebuttal": "실내 영업이 가능해 영향은 작을 것이다."
+          },
+          "outline_id": 1,
+          "evaluation": null,
+          "history": []
+        },
+        {
+          "team": {
+            "team_id": 2,
+            "name": "B모둠",
+            "region": "연남동",
+            "topic": "교통",
+            "problem": "무단 주차",
+            "stakeholders": [
+              "주민",
+              "이용자"
+            ],
+            "sources": []
+          },
+          "outline_id": 2,
+          "outline": {
+            "claim": "공유 킥보드 대여를 전면 금지하자.",
+            "reasons": [
+              "무단 주차 문제를 줄여야 한다."
+            ],
+            "evidence": [],
+            "counterargument": null,
+            "rebuttal": null
+          },
+          "evaluation": {
+            "evaluation_id": 102,
+            "outline_id": 2,
+            "origin": "replay",
+            "result": {
+              "scores": {
+                "validity": 1,
+                "reliability": null,
+                "appropriateness": 0,
+                "fairness": 0
+              },
+              "feedback": [
+                {
+                  "feedback_id": "F01",
+                  "path": "/evidence",
+                  "criteria": [
+                    "validity",
+                    "appropriateness"
+                  ],
+                  "issue": "조사 근거 누락",
+                  "revision_goal": "근거 확인",
+                  "question": "이 정책이 필요한 이유를 어떤 자료로 설명할 수 있을까?"
+                }
+              ]
+            }
+          },
+          "history": []
+        },
+        {
+          "team": {
+            "team_id": 3,
+            "name": "C모둠",
+            "region": "연남동",
+            "topic": "산업화",
+            "problem": "빈 공장 방치",
+            "stakeholders": [
+              "주민",
+              "소유주"
+            ],
+            "sources": []
+          },
+          "outline_id": 3,
+          "outline": {
+            "claim": "빈 공장을 문화시설로 바꾸자.",
+            "reasons": [
+              "빈 공장 방치 문제를 줄여야 한다."
+            ],
+            "evidence": [],
+            "counterargument": null,
+            "rebuttal": null
+          },
+          "evaluation": {
+            "evaluation_id": 103,
+            "outline_id": 3,
+            "origin": "replay",
+            "result": {
+              "scores": {
+                "validity": 1,
+                "reliability": null,
+                "appropriateness": 0,
+                "fairness": 0
+              },
+              "feedback": [
+                {
+                  "feedback_id": "F01",
+                  "path": "/evidence",
+                  "criteria": [
+                    "validity",
+                    "appropriateness"
+                  ],
+                  "issue": "조사 근거 누락",
+                  "revision_goal": "근거 확인",
+                  "question": "이 정책이 필요한 이유를 어떤 자료로 설명할 수 있을까?"
+                }
+              ]
+            }
+          },
+          "history": []
+        },
+        {
+          "team": {
+            "team_id": 4,
+            "name": "D모둠",
+            "region": "연남동",
+            "topic": "과학기술",
+            "problem": "무인 매장 이용 불편",
+            "stakeholders": [
+              "주민",
+              "점주"
+            ],
+            "sources": []
+          },
+          "outline_id": 4,
+          "outline": {
+            "claim": "무인 매장에 호출벨을 설치하자.",
+            "reasons": [
+              "무인 매장 이용 불편 문제를 줄여야 한다."
+            ],
+            "evidence": [],
+            "counterargument": null,
+            "rebuttal": null
+          },
+          "evaluation": {
+            "evaluation_id": 104,
+            "outline_id": 4,
+            "origin": "replay",
+            "result": {
+              "scores": {
+                "validity": 1,
+                "reliability": null,
+                "appropriateness": 0,
+                "fairness": 0
+              },
+              "feedback": [
+                {
+                  "feedback_id": "F01",
+                  "path": "/evidence",
+                  "criteria": [
+                    "validity",
+                    "appropriateness"
+                  ],
+                  "issue": "조사 근거 누락",
+                  "revision_goal": "근거 확인",
+                  "question": "이 정책이 필요한 이유를 어떤 자료로 설명할 수 있을까?"
+                }
+              ]
+            }
+          },
+          "history": []
+        }
+      ]
+    }
+  },
+  "ResetRequest": {
+    "contract": "ResetRequest",
+    "payload": {
+      "confirm": "RESET_DEMO",
+      "run_mode": "replay"
+    }
+  },
+  "ResetResponse": {
+    "contract": "ResetResponse",
+    "payload": {
+      "reset": true,
+      "run_mode": "replay"
+    }
+  },
+  "TeamViewRequest": {
+    "contract": "TeamViewRequest",
+    "payload": {
+      "team_id": 1,
+      "lesson": 3
+    }
+  },
+  "TeamViewResponse": {
+    "contract": "TeamViewResponse",
+    "payload": {
+      "lesson": 3,
+      "team": {
+        "team_id": 1,
+        "name": "A모둠",
+        "region": "연남동",
+        "topic": "도시화",
+        "problem": "야간 소음",
+        "stakeholders": [
+          "주민",
+          "상인"
+        ],
+        "sources": [
+          {
+            "id": "S1",
+            "kind": "field",
+            "title": "가상 설문",
+            "url": null,
+            "excerpt": "20명 중 10명이 야간 소음 선택",
+            "simulated": true
+          }
+        ]
+      },
+      "outline": {
+        "claim": "오후 10시 이후 야외 좌석을 제한하자.",
+        "reasons": [
+          "야간 소음으로 주민이 불편하다."
+        ],
+        "evidence": [
+          {
+            "text": "주민 20명 중 10명이 야간 소음을 선택했다.",
+            "source_ids": [
+              "S1"
+            ]
+          }
+        ],
+        "counterargument": "상인 매출이 감소할 수 있다.",
+        "rebuttal": "실내 영업이 가능해 영향은 작을 것이다."
+      },
+      "evaluation": null,
+      "history": [],
+      "target": null,
+      "run_mode": "replay"
+    }
+  },
+  "TeamViewRequest_4": {
+    "contract": "TeamViewRequest",
+    "payload": {
+      "team_id": 1,
+      "lesson": 4
+    }
+  },
+  "TeamViewResponse_4": {
+    "contract": "TeamViewResponse",
+    "payload": {
+      "lesson": 4,
+      "team": {
+        "team_id": 1,
+        "name": "A모둠",
+        "region": "연남동",
+        "topic": "도시화",
+        "problem": "야간 소음",
+        "stakeholders": [
+          "주민",
+          "상인"
+        ],
+        "sources": [
+          {
+            "id": "S1",
+            "kind": "field",
+            "title": "가상 설문",
+            "url": null,
+            "excerpt": "20명 중 10명이 야간 소음 선택",
+            "simulated": true
+          }
+        ]
+      },
+      "outline": {
+        "claim": "오후 10시 이후 야외 좌석을 제한하자.",
+        "reasons": [
+          "야간 소음으로 주민이 불편하다."
+        ],
+        "evidence": [
+          {
+            "text": "주민 20명 중 10명이 야간 소음을 선택했다.",
+            "source_ids": [
+              "S1"
+            ]
+          }
+        ],
+        "counterargument": "상인 매출이 감소할 수 있다.",
+        "rebuttal": "실내 영업이 가능해 영향은 작을 것이다."
+      },
+      "evaluation": null,
+      "history": [],
+      "target": {
+        "outline_id": 2,
+        "team_id": 2,
+        "outline": {
+          "claim": "공유 킥보드 대여를 전면 금지하자.",
+          "reasons": [
+            "무단 주차 문제를 줄여야 한다."
+          ],
+          "evidence": [],
+          "counterargument": null,
+          "rebuttal": null
+        }
+      },
+      "run_mode": "replay"
+    }
+  },
+  "EvaluateRequest": {
+    "contract": "EvaluateRequest",
+    "payload": {
+      "team_id": 1,
+      "lesson": 3,
+      "outline": {
+        "claim": "오후 10시 이후 야외 좌석을 제한하자.",
+        "reasons": [
+          "야간 소음으로 주민이 불편하다."
+        ],
+        "evidence": [
+          {
+            "text": "주민 20명 중 10명이 야간 소음을 선택했다.",
+            "source_ids": [
+              "S1"
+            ]
+          }
+        ],
+        "counterargument": "상인 매출이 감소할 수 있다.",
+        "rebuttal": "실내 영업이 가능해 영향은 작을 것이다."
+      }
+    }
+  },
+  "EvaluateResponse": {
+    "contract": "EvaluateResponse",
+    "payload": {
+      "evaluation_id": 101,
+      "outline_id": 1,
+      "origin": "replay",
+      "result": {
+        "scores": {
+          "validity": 1,
+          "reliability": null,
+          "appropriateness": 1,
+          "fairness": 1
+        },
+        "feedback": [
+          {
+            "feedback_id": "F01",
+            "path": "/claim",
+            "criteria": [
+              "validity",
+              "appropriateness"
+            ],
+            "issue": "설문에서 소음 원인은 확인되지 않음",
+            "revision_goal": "소음 원인과 정책의 관계 점검",
+            "question": "설문에서 소음의 원인까지 알 수 있을까?"
+          }
+        ]
+      }
+    }
+  },
+  "ChatRequest": {
+    "contract": "ChatRequest",
+    "payload": {
+      "team_id": 1,
+      "lesson": 3,
+      "mode": "counterargument",
+      "evaluation_id": 101,
+      "feedback_id": "F01",
+      "message": "밖에서 대화하면 시끄럽잖아."
+    }
+  },
+  "ChatResponse": {
+    "contract": "ChatResponse",
+    "payload": {
+      "reply": "그럴 수 있지. 이 골목에서도 그랬다는 걸 어떤 기록에서 확인할 수 있어?",
+      "origin": "replay"
+    }
+  },
+  "ChatRequest_4": {
+    "contract": "ChatRequest",
+    "payload": {
+      "team_id": 1,
+      "lesson": 4,
+      "mode": "critical_reading",
+      "target_outline_id": 2,
+      "message": "전면 금지는 과하다고 생각해."
+    }
+  },
+  "ChatResponse_4": {
+    "contract": "ChatResponse",
+    "payload": {
+      "reply": "상대 글에서 어떤 표현을 보고 그렇게 판단했어?",
+      "origin": "replay"
+    }
+  },
+  "ChatRequest_cross_examination": {
+    "contract": "ChatRequest",
+    "payload": {
+      "team_id": 1,
+      "lesson": 4,
+      "mode": "cross_examination",
+      "target_outline_id": 2,
+      "message": "문제가 발생한 장소는 어디인가요?"
+    }
+  },
+  "ChatResponse_cross_examination": {
+    "contract": "ChatResponse",
+    "payload": {
+      "reply": "이 질문으로 어느 주장을 확인하려는 거야?",
+      "origin": "replay"
+    }
+  },
+  "ChatRequest_opponent_simulation": {
+    "contract": "ChatRequest",
+    "payload": {
+      "team_id": 1,
+      "lesson": 4,
+      "mode": "opponent_simulation",
+      "target_outline_id": 2,
+      "message": "문제가 발생한 장소는 어디인가요?"
+    }
+  },
+  "ChatResponse_opponent_simulation": {
+    "contract": "ChatResponse",
+    "payload": {
+      "reply": "제출한 글에는 구체적인 장소를 적지 않았습니다.",
+      "origin": "replay"
+    }
+  },
+  "DetailRequest": {
+    "contract": "DetailRequest",
+    "payload": {
+      "team_id": 1,
+      "lesson": 3
+    }
+  },
+  "DetailResponse": {
+    "contract": "DetailResponse",
+    "payload": {
+      "lesson": 3,
+      "team": {
+        "team_id": 1,
+        "name": "A모둠",
+        "region": "연남동",
+        "topic": "도시화",
+        "problem": "야간 소음",
+        "stakeholders": [
+          "주민",
+          "상인"
+        ],
+        "sources": [
+          {
+            "id": "S1",
+            "kind": "field",
+            "title": "가상 설문",
+            "url": null,
+            "excerpt": "20명 중 10명이 야간 소음 선택",
+            "simulated": true
+          }
+        ]
+      },
+      "outline": {
+        "claim": "오후 10시 이후 야외 좌석을 제한하자.",
+        "reasons": [
+          "야간 소음으로 주민이 불편하다."
+        ],
+        "evidence": [
+          {
+            "text": "주민 20명 중 10명이 야간 소음을 선택했다.",
+            "source_ids": [
+              "S1"
+            ]
+          }
+        ],
+        "counterargument": "상인 매출이 감소할 수 있다.",
+        "rebuttal": "실내 영업이 가능해 영향은 작을 것이다."
+      },
+      "evaluation": {
+        "evaluation_id": 101,
+        "outline_id": 1,
+        "origin": "replay",
+        "result": {
+          "scores": {
+            "validity": 1,
+            "reliability": null,
+            "appropriateness": 1,
+            "fairness": 1
+          },
+          "feedback": [
+            {
+              "feedback_id": "F01",
+              "path": "/claim",
+              "criteria": [
+                "validity",
+                "appropriateness"
+              ],
+              "issue": "설문에서 소음 원인은 확인되지 않음",
+              "revision_goal": "소음 원인과 정책의 관계 점검",
+              "question": "설문에서 소음의 원인까지 알 수 있을까?"
+            }
+          ]
+        }
+      },
+      "history": [
+        {
+          "role": "user",
+          "content": "밖에서 대화하면 시끄럽잖아.",
+          "origin": "replay"
+        },
+        {
+          "role": "assistant",
+          "content": "그럴 수 있지. 이 골목에서도 그랬다는 걸 어떤 기록에서 확인할 수 있어?",
+          "origin": "replay"
+        }
+      ],
+      "target": null
+    }
+  },
+  "DashboardRequest": {
+    "contract": "DashboardRequest",
+    "payload": {
+      "lesson": 3
+    }
+  },
+  "DashboardResponse": {
+    "contract": "DashboardResponse",
+    "payload": {
+      "lesson": 3,
+      "teams": [
+        {
+          "team_id": 1,
+          "name": "A모둠",
+          "scores": {
+            "validity": 1,
+            "reliability": null,
+            "appropriateness": 1,
+            "fairness": 1
+          },
+          "chat_turns": 1,
+          "status": "active",
+          "origin": "replay"
+        },
+        {
+          "team_id": 2,
+          "name": "B모둠",
+          "scores": {
+            "validity": 1,
+            "reliability": null,
+            "appropriateness": 0,
+            "fairness": 0
+          },
+          "chat_turns": 0,
+          "status": "reviewing",
+          "origin": "replay"
+        },
+        {
+          "team_id": 3,
+          "name": "C모둠",
+          "scores": {
+            "validity": 1,
+            "reliability": null,
+            "appropriateness": 0,
+            "fairness": 0
+          },
+          "chat_turns": 0,
+          "status": "reviewing",
+          "origin": "replay"
+        },
+        {
+          "team_id": 4,
+          "name": "D모둠",
+          "scores": {
+            "validity": 1,
+            "reliability": null,
+            "appropriateness": 0,
+            "fairness": 0
+          },
+          "chat_turns": 0,
+          "status": "reviewing",
+          "origin": "replay"
+        }
+      ],
+      "total_chat_turns": 1
+    }
+  },
+  "SearchRequest": {
+    "contract": "SearchRequest",
+    "payload": {
+      "query": "마포구 야간 소음 통계 원자료"
+    }
+  },
+  "SearchResponse": {
+    "contract": "SearchResponse",
+    "payload": {
+      "hits": []
+    }
+  },
+  "Error": {
+    "contract": "Error",
+    "payload": {
+      "code": "REPLAY_MISS",
+      "message": "저장된 예시와 입력이 다릅니다."
+    }
+  },
+  "AInput": {
+    "contract": "AInput",
+    "payload": {
+      "team": {
+        "team_id": 1,
+        "name": "A모둠",
+        "region": "연남동",
+        "topic": "도시화",
+        "problem": "야간 소음",
+        "stakeholders": [
+          "주민",
+          "상인"
+        ],
+        "sources": [
+          {
+            "id": "S1",
+            "kind": "field",
+            "title": "가상 설문",
+            "url": null,
+            "excerpt": "20명 중 10명이 야간 소음 선택",
+            "simulated": true
+          }
+        ]
+      },
+      "outline": {
+        "claim": "오후 10시 이후 야외 좌석을 제한하자.",
+        "reasons": [
+          "야간 소음으로 주민이 불편하다."
+        ],
+        "evidence": [
+          {
+            "text": "주민 20명 중 10명이 야간 소음을 선택했다.",
+            "source_ids": [
+              "S1"
+            ]
+          }
+        ],
+        "counterargument": "상인 매출이 감소할 수 있다.",
+        "rebuttal": "실내 영업이 가능해 영향은 작을 것이다."
+      }
+    }
+  },
+  "AOutput": {
+    "contract": "AOutput",
+    "payload": {
+      "links": [
+        {
+          "support": "/reasons/0",
+          "conclusion": "/claim"
+        },
+        {
+          "support": "/evidence/0/text",
+          "conclusion": "/reasons/0"
+        }
+      ],
+      "assumptions": [
+        "야외 좌석이 소음의 원인이다."
+      ],
+      "missing": [],
+      "checks": [
+        {
+          "path": "/evidence/0/text",
+          "statement": "주민 20명 중 10명이 야간 소음을 선택했다.",
+          "source_ids": [
+            "S1"
+          ]
+        }
+      ]
+    }
+  },
+  "BInput": {
+    "contract": "BInput",
+    "payload": {
+      "context": {
+        "team": {
+          "team_id": 1,
+          "name": "A모둠",
+          "region": "연남동",
+          "topic": "도시화",
+          "problem": "야간 소음",
+          "stakeholders": [
+            "주민",
+            "상인"
+          ],
+          "sources": [
+            {
+              "id": "S1",
+              "kind": "field",
+              "title": "가상 설문",
+              "url": null,
+              "excerpt": "20명 중 10명이 야간 소음 선택",
+              "simulated": true
+            }
+          ]
+        },
+        "outline": {
+          "claim": "오후 10시 이후 야외 좌석을 제한하자.",
+          "reasons": [
+            "야간 소음으로 주민이 불편하다."
+          ],
+          "evidence": [
+            {
+              "text": "주민 20명 중 10명이 야간 소음을 선택했다.",
+              "source_ids": [
+                "S1"
+              ]
+            }
+          ],
+          "counterargument": "상인 매출이 감소할 수 있다.",
+          "rebuttal": "실내 영업이 가능해 영향은 작을 것이다."
+        }
+      },
+      "parsed": {
+        "links": [
+          {
+            "support": "/reasons/0",
+            "conclusion": "/claim"
+          },
+          {
+            "support": "/evidence/0/text",
+            "conclusion": "/reasons/0"
+          }
+        ],
+        "assumptions": [
+          "야외 좌석이 소음의 원인이다."
+        ],
+        "missing": [],
+        "checks": [
+          {
+            "path": "/evidence/0/text",
+            "statement": "주민 20명 중 10명이 야간 소음을 선택했다.",
+            "source_ids": [
+              "S1"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "BOutput": {
+    "contract": "BOutput",
+    "payload": {
+      "validity": 1,
+      "appropriateness": 1,
+      "findings": [
+        {
+          "path": "/claim",
+          "issue": "설문에서 소음 원인은 확인되지 않음"
+        }
+      ]
+    }
+  },
+  "CInput": {
+    "contract": "CInput",
+    "payload": {
+      "context": {
+        "team": {
+          "team_id": 1,
+          "name": "A모둠",
+          "region": "연남동",
+          "topic": "도시화",
+          "problem": "야간 소음",
+          "stakeholders": [
+            "주민",
+            "상인"
+          ],
+          "sources": [
+            {
+              "id": "S1",
+              "kind": "field",
+              "title": "가상 설문",
+              "url": null,
+              "excerpt": "20명 중 10명이 야간 소음 선택",
+              "simulated": true
+            }
+          ]
+        },
+        "outline": {
+          "claim": "오후 10시 이후 야외 좌석을 제한하자.",
+          "reasons": [
+            "야간 소음으로 주민이 불편하다."
+          ],
+          "evidence": [
+            {
+              "text": "주민 20명 중 10명이 야간 소음을 선택했다.",
+              "source_ids": [
+                "S1"
+              ]
+            }
+          ],
+          "counterargument": "상인 매출이 감소할 수 있다.",
+          "rebuttal": "실내 영업이 가능해 영향은 작을 것이다."
+        }
+      },
+      "parsed": {
+        "links": [
+          {
+            "support": "/reasons/0",
+            "conclusion": "/claim"
+          },
+          {
+            "support": "/evidence/0/text",
+            "conclusion": "/reasons/0"
+          }
+        ],
+        "assumptions": [
+          "야외 좌석이 소음의 원인이다."
+        ],
+        "missing": [],
+        "checks": [
+          {
+            "path": "/evidence/0/text",
+            "statement": "주민 20명 중 10명이 야간 소음을 선택했다.",
+            "source_ids": [
+              "S1"
+            ]
+          }
+        ]
+      },
+      "hits": []
+    }
+  },
+  "COutput": {
+    "contract": "COutput",
+    "payload": {
+      "reliability": null,
+      "checks": [
+        {
+          "path": "/evidence/0/text",
+          "status": "SIMULATED",
+          "note": "가상 자료이므로 신뢰성 평가 보류",
+          "citations": []
+        }
+      ]
+    }
+  },
+  "DInput": {
+    "contract": "DInput",
+    "payload": {
+      "context": {
+        "team": {
+          "team_id": 1,
+          "name": "A모둠",
+          "region": "연남동",
+          "topic": "도시화",
+          "problem": "야간 소음",
+          "stakeholders": [
+            "주민",
+            "상인"
+          ],
+          "sources": [
+            {
+              "id": "S1",
+              "kind": "field",
+              "title": "가상 설문",
+              "url": null,
+              "excerpt": "20명 중 10명이 야간 소음 선택",
+              "simulated": true
+            }
+          ]
+        },
+        "outline": {
+          "claim": "오후 10시 이후 야외 좌석을 제한하자.",
+          "reasons": [
+            "야간 소음으로 주민이 불편하다."
+          ],
+          "evidence": [
+            {
+              "text": "주민 20명 중 10명이 야간 소음을 선택했다.",
+              "source_ids": [
+                "S1"
+              ]
+            }
+          ],
+          "counterargument": "상인 매출이 감소할 수 있다.",
+          "rebuttal": "실내 영업이 가능해 영향은 작을 것이다."
+        }
+      },
+      "parsed": {
+        "links": [
+          {
+            "support": "/reasons/0",
+            "conclusion": "/claim"
+          },
+          {
+            "support": "/evidence/0/text",
+            "conclusion": "/reasons/0"
+          }
+        ],
+        "assumptions": [
+          "야외 좌석이 소음의 원인이다."
+        ],
+        "missing": [],
+        "checks": [
+          {
+            "path": "/evidence/0/text",
+            "statement": "주민 20명 중 10명이 야간 소음을 선택했다.",
+            "source_ids": [
+              "S1"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "DOutput": {
+    "contract": "DOutput",
+    "payload": {
+      "fairness": 1,
+      "findings": [
+        {
+          "path": "/rebuttal",
+          "issue": "매출 영향 추정 근거 부족"
+        }
+      ],
+      "perspectives": [
+        "상인"
+      ]
+    }
+  },
+  "EInput": {
+    "contract": "EInput",
+    "payload": {
+      "context": {
+        "team": {
+          "team_id": 1,
+          "name": "A모둠",
+          "region": "연남동",
+          "topic": "도시화",
+          "problem": "야간 소음",
+          "stakeholders": [
+            "주민",
+            "상인"
+          ],
+          "sources": [
+            {
+              "id": "S1",
+              "kind": "field",
+              "title": "가상 설문",
+              "url": null,
+              "excerpt": "20명 중 10명이 야간 소음 선택",
+              "simulated": true
+            }
+          ]
+        },
+        "outline": {
+          "claim": "오후 10시 이후 야외 좌석을 제한하자.",
+          "reasons": [
+            "야간 소음으로 주민이 불편하다."
+          ],
+          "evidence": [
+            {
+              "text": "주민 20명 중 10명이 야간 소음을 선택했다.",
+              "source_ids": [
+                "S1"
+              ]
+            }
+          ],
+          "counterargument": "상인 매출이 감소할 수 있다.",
+          "rebuttal": "실내 영업이 가능해 영향은 작을 것이다."
+        }
+      },
+      "parsed": {
+        "links": [
+          {
+            "support": "/reasons/0",
+            "conclusion": "/claim"
+          },
+          {
+            "support": "/evidence/0/text",
+            "conclusion": "/reasons/0"
+          }
+        ],
+        "assumptions": [
+          "야외 좌석이 소음의 원인이다."
+        ],
+        "missing": [],
+        "checks": [
+          {
+            "path": "/evidence/0/text",
+            "statement": "주민 20명 중 10명이 야간 소음을 선택했다.",
+            "source_ids": [
+              "S1"
+            ]
+          }
+        ]
+      },
+      "logic": {
+        "validity": 1,
+        "appropriateness": 1,
+        "findings": [
+          {
+            "path": "/claim",
+            "issue": "설문에서 소음 원인은 확인되지 않음"
+          }
+        ]
+      },
+      "verification": {
+        "reliability": null,
+        "checks": [
+          {
+            "path": "/evidence/0/text",
+            "status": "SIMULATED",
+            "note": "가상 자료이므로 신뢰성 평가 보류",
+            "citations": []
+          }
+        ]
+      },
+      "perspective": {
+        "fairness": 1,
+        "findings": [
+          {
+            "path": "/rebuttal",
+            "issue": "매출 영향 추정 근거 부족"
+          }
+        ],
+        "perspectives": [
+          "상인"
+        ]
+      }
+    }
+  },
+  "EOutput": {
+    "contract": "EOutput",
+    "payload": {
+      "scores": {
+        "validity": 1,
+        "reliability": null,
+        "appropriateness": 1,
+        "fairness": 1
+      },
+      "feedback": [
+        {
+          "feedback_id": "F01",
+          "path": "/claim",
+          "criteria": [
+            "validity",
+            "appropriateness"
+          ],
+          "issue": "설문에서 소음 원인은 확인되지 않음",
+          "revision_goal": "소음 원인과 정책의 관계 점검",
+          "question": "설문에서 소음의 원인까지 알 수 있을까?"
+        }
+      ]
+    }
+  },
+  "FInput": {
+    "contract": "FInput",
+    "payload": {
+      "request": {
+        "team_id": 1,
+        "lesson": 3,
+        "mode": "counterargument",
+        "evaluation_id": 101,
+        "feedback_id": "F01",
+        "message": "밖에서 대화하면 시끄럽잖아."
+      },
+      "outline": {
+        "claim": "오후 10시 이후 야외 좌석을 제한하자.",
+        "reasons": [
+          "야간 소음으로 주민이 불편하다."
+        ],
+        "evidence": [
+          {
+            "text": "주민 20명 중 10명이 야간 소음을 선택했다.",
+            "source_ids": [
+              "S1"
+            ]
+          }
+        ],
+        "counterargument": "상인 매출이 감소할 수 있다.",
+        "rebuttal": "실내 영업이 가능해 영향은 작을 것이다."
+      },
+      "focus": {
+        "feedback_id": "F01",
+        "path": "/claim",
+        "criteria": [
+          "validity",
+          "appropriateness"
+        ],
+        "issue": "설문에서 소음 원인은 확인되지 않음",
+        "revision_goal": "소음 원인과 정책의 관계 점검",
+        "question": "설문에서 소음의 원인까지 알 수 있을까?"
+      },
+      "history": []
+    }
+  },
+  "FOutput": {
+    "contract": "FOutput",
+    "payload": {
+      "reply": "그럴 수 있지. 이 골목에서도 그랬다는 걸 어떤 기록에서 확인할 수 있어?"
+    }
+  },
+  "FInput_4": {
+    "contract": "FInput",
+    "payload": {
+      "request": {
+        "team_id": 1,
+        "lesson": 4,
+        "mode": "critical_reading",
+        "target_outline_id": 2,
+        "message": "전면 금지는 과하다고 생각해."
+      },
+      "target": {
+        "outline_id": 2,
+        "team_id": 2,
+        "outline": {
+          "claim": "공유 킥보드 대여를 전면 금지하자.",
+          "reasons": [
+            "무단 주차 문제를 줄여야 한다."
+          ],
+          "evidence": [],
+          "counterargument": null,
+          "rebuttal": null
+        }
+      },
+      "history": []
+    }
+  },
+  "FOutput_4": {
+    "contract": "FOutput",
+    "payload": {
+      "reply": "상대 글에서 어떤 표현을 보고 그렇게 판단했어?"
+    }
+  }
+}
