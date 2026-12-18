@@ -56,7 +56,8 @@ $env:ALLOW_DEMO_RESET = "true"
 | `FRONTEND_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | CORS 허용 출처 |
 | `LLM_BASE_URL` | – | OpenAI 호환 Chat Completions 주소 (예: `https://api.openai.com/v1`) |
 | `LLM_MODEL` / `LLM_API_KEY` | – | live에서 필수 |
-| `SEARCH_API_URL` / `SEARCH_API_KEY` | – | Brave Search API (`https://api.search.brave.com/res/v1/web/search`). 없으면 출처 URL 원문 확인만 수행 |
+| `SEARCH_API_KEY` | – | Brave Search API 키(`X-Subscription-Token`). 없으면 출처 URL 원문 확인만 수행 |
+| `SEARCH_API_URL` | Brave 웹 검색 | 비워 두면 `https://api.search.brave.com/res/v1/web/search` |
 | `LLM_TIMEOUT_SECONDS` / `SEARCH_TIMEOUT_SECONDS` | 25 / 6 | 시간 제한 |
 
 키는 코드·로그·저장소에 남기지 않는다(`.env`는 git 제외). live에서 키가 없거나 실패하면 `502 MODEL_FAILED`를 반환하며 replay로 자동 전환하지 않는다.
@@ -97,8 +98,12 @@ LLM_TIMEOUT_SECONDS=60
 
 ```
 .\.venv\Scripts\python.exe scripts\check_llm.py          # 연결 + 에이전트 A
-.\.venv\Scripts\python.exe scripts\check_llm.py --all    # A~F 전체
+.\.venv\Scripts\python.exe scripts\check_llm.py --all    # A~G 전체
+.\.venv\Scripts\python.exe scripts\check_llm.py --search # Brave 검색 키 점검(LLM 불필요)
 ```
+
+> 시드의 A모둠 개요는 가상 설문(`S1`, simulated)만 인용하므로 검색 대상이 아니며 신뢰성은 규칙상 항상 null(판단 보류)입니다.
+> 검색 검증을 시연하려면 개요가 실제 공개 출처(`kind: web/document`, `simulated: false`)를 인용해야 합니다.
 
 서버로 확인: `ALLOW_DEMO_RESET=true`로 서버 실행 → `.\.venv\Scripts\python.exe scripts\demo.py --mode live`.
 Solar Pro 4는 추론(reasoning)이 기본 꺼져 있어 JSON 응답을 그대로 사용합니다.
@@ -109,7 +114,7 @@ Solar Pro 4는 추론(reasoning)이 기본 꺼져 있어 JSON 응답을 그대�
 > `scripts\demo.py`는 서버가 **다른 터미널에서 실행 중**(`ALLOW_DEMO_RESET=true`)이어야 합니다.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q                      # 모의 LLM/검색 28개, 키 불필요
+.\.venv\Scripts\python.exe -m pytest -q                      # 모의 LLM/검색 30개, 키 불필요
 .\.venv\Scripts\python.exe scripts\demo.py --mode replay     # 실행 중인 서버로 시연 점검
 .\.venv\Scripts\python.exe contracts\validate.py             # 계약 예시 검증
 ```

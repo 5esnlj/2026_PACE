@@ -186,3 +186,24 @@ def test_expression_agent_failure_falls_back_without_breaking_chat(live):
     llm.overrides["G"] = lambda payload: {"expression": "confused"}
     r = check("ChatResponse", client.post("/api/chat", json=dict(ex("ChatRequest"), evaluation_id=eid)))
     assert r["expression"] in ("neutral", "happy", "angry", "sad", "curious", "proud", "shocked")
+
+
+def test_f_reply_that_echoes_student_message_is_trimmed(live):
+    client, llm = live
+    eid = check("EvaluateResponse", client.post("/api/evaluate", json=ex("EvaluateRequest")))["evaluation_id"]
+    msg = "그냥 우리 말이 맞아!"
+    llm.overrides["F"] = lambda p: {"reply": msg + " 답답할 수 있지. 상대는 뭐라고 물을까?"}
+    r = check("ChatResponse", client.post("/api/chat", json=dict(ex("ChatRequest"), evaluation_id=eid, message=msg)))
+    assert r["reply"] == "답답할 수 있지. 상대는 뭐라고 물을까?"
+
+
+def test_f_retries_once_when_reply_repeats_previous_question(live):
+    client, llm = live
+    eid = check("EvaluateResponse", client.post("/api/evaluate", json=ex("EvaluateRequest")))["evaluation_id"]
+    same = "그 설문 20명이 주민 전체를 대표할 수 있을까?"
+    replies = iter([same, same, "그럼 어디서 100명을 고르면 좋을까?"])
+    llm.overrides["F"] = lambda p: {"reply": next(replies)}
+    req = dict(ex("ChatRequest"), evaluation_id=eid)
+    assert check("ChatResponse", client.post("/api/chat", json=req))["reply"] == same
+    r = check("ChatResponse", client.post("/api/chat", json=dict(req, message="100명이면 돼?")))
+    assert r["reply"] == "그럼 어디서 100명을 고르면 좋을까?"
