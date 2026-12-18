@@ -25,7 +25,7 @@ def evaluate(request: dict) -> dict:
     return _example("EvaluateResponse")["result"]
 
 
-def chat(request: dict) -> str:
+def chat(request: dict) -> dict:
     """저장된 ChatRequest와 같을 때만 답변을 반환한다.
 
     예시의 evaluation_id(101)는 고정 ID가 아니므로 비교에서 제외한다.
@@ -34,5 +34,6 @@ def chat(request: dict) -> str:
     strip = lambda r: {k: v for k, v in r.items() if k != "evaluation_id"}
     for req_name, res_name in _CHAT_PAIRS:
         if strip(_example(req_name)) == strip(request):
-            return _example(res_name)["reply"]
+            saved = _example(res_name)
+            return {"reply": saved["reply"], "expression": saved["expression"]}
     raise _miss()

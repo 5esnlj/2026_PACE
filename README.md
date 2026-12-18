@@ -139,3 +139,22 @@ Invoke-RestMethod "$b/api/dashboard?lesson=3"
 ## 검증 범위
 
 pytest 28개와 replay 서버 시연(`scripts/demo.py`)을 통과했다. 실제 LLM·검색 API는 키가 없어 호출해 보지 않았으며, 모의 서버로만 검증했다. 실제 사용 전 소량으로 시험 호출을 권장한다.
+
+## 프론트엔드 (React) 와 표정 Agent (G)
+
+학생 화면(3·4차시)과 교사 대시보드를 `frontend/`(Vite + React)에서 제공합니다. 로고와 표정 이미지는 `frontend/public/turtle/`에 있습니다.
+
+```powershell
+# 터미널 1: 백엔드
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --port 8000
+# 터미널 2: 프론트엔드 (PowerShell 정책 오류가 나면 npm.cmd 사용)
+cd frontend
+npm.cmd install
+npm.cmd run dev      # http://localhost:5173
+```
+
+- API 주소는 `frontend/.env`의 `VITE_API_BASE`(기본 `http://127.0.0.1:8000`)로 바꿉니다.
+- 7번째 Agent **G**는 최근 대화를 보고 거부기의 표정을 고릅니다. `POST /api/chat` 응답에 `expression` 필드
+  (`neutral|happy|angry|sad|curious|proud|shocked`)가 추가되었고, 프론트가 같은 이름의 이미지를 보여 줍니다.
+- live 모드에서 chat은 F → G 순으로 LLM을 2회 호출합니다. G가 실패하거나 잘못된 값을 내면 키워드 규칙으로 표정을 정하므로 대화는 끊기지 않습니다. replay 모드는 저장된 예시의 표정을 씁니다.
+- replay 모드에서는 저장된 예시 문장만 응답하므로, 채팅창 위의 예시 문장 버튼을 눌러 입력하세요.

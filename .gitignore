@@ -6,3 +6,6 @@ __pycache__/
 data/*.db
 data/*.db-*
 *.tmp
+
+frontend/node_modules/
+frontend/dist/

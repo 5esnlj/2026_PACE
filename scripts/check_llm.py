@@ -46,6 +46,9 @@ async def main(run_all):
         target = {"outline_id": 2, "team_id": 2, "outline": db.get_outline(2)["outline"]}
         f4 = await roles.run_f(llm, {"request": req4, "target": target, "history": []})
         print("[F 4차시]", f4)
+        msgs = [{"role": "user", "content": req3["message"], "origin": "live"},
+                {"role": "assistant", "content": f3, "origin": "live"}]
+        print("[G 표정]", await roles.run_g(llm, msgs))
     await llm.close()
     print("OK")
 

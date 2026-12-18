@@ -98,6 +98,27 @@ async def run_e(llm: LLMClient, case: dict, parsed: dict, logic: dict, verificat
     return out
 
 
+_KEYWORDS = [
+    ("shocked", ("대박", "헉", "말도 안")),
+    ("angry", ("우기", "억지", "무조건", "말이 안", "화나")),
+    ("sad", ("모르겠", "포기", "어렵", "힘들", "아쉽")),
+    ("proud", ("잘했", "좋은 근거", "훌륭", "좋아졌", "구체적")),
+    ("happy", ("ㅋㅋ", "ㅎㅎ", "좋아", "고마", "재밌")),
+    ("curious", ("?", "어떻게", "왜", "어디", "무엇", "어떤")),
+]
+
+
+def guess_expression(messages: list) -> str:
+    """LLM 없이 거부기의 마지막 답변과 학생 말에서 표정을 추정한다. replay와 G 실패 시 사용한다."""
+    text = " ".join(m["content"] for m in messages[-2:])
+    return next((name for name, words in _KEYWORDS if any(w in text for w in words)), "neutral")
+
+
+async def run_g(llm: LLMClient, messages: list) -> str:
+    out = await llm.call("G", prompt("g_expression"), {"messages": messages}, "GInput", "GOutput")
+    return out["expression"]
+
+
 async def run_f(llm: LLMClient, payload: dict) -> str:
     request = payload["request"]
     name = "f_counterargument" if request["lesson"] == 3 else "f_" + request["mode"]
