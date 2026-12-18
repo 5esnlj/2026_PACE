@@ -37,8 +37,15 @@ async def main(run_all):
         c = await roles.run_c(llm, case, a, [])
         e = await roles.run_e(llm, case, a, b, c, d)
         print("[B,C,D,E] OK scores:", e["scores"])
-        f = await roles.run_f(llm, {"request": ex("ChatRequest"), "target": None, "history": []})
-        print("[F]", f)
+        focus = next(f for f in e["feedback"] if f["feedback_id"] == ex("ChatRequest")["feedback_id"]) \
+            if any(f["feedback_id"] == ex("ChatRequest")["feedback_id"] for f in e["feedback"]) else e["feedback"][0]
+        req3 = dict(ex("ChatRequest"), feedback_id=focus["feedback_id"])
+        f3 = await roles.run_f(llm, {"request": req3, "outline": case["outline"], "focus": focus, "history": []})
+        print("[F 3차시]", f3)
+        req4 = ex("ChatRequest_4")
+        target = {"outline_id": 2, "team_id": 2, "outline": db.get_outline(2)["outline"]}
+        f4 = await roles.run_f(llm, {"request": req4, "target": target, "history": []})
+        print("[F 4차시]", f4)
     await llm.close()
     print("OK")
 
