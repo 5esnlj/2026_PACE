@@ -81,6 +81,28 @@ $env:ALLOW_DEMO_RESET = "true"
 오류: `422 INVALID_INPUT`, `404 NOT_FOUND`, `409 STALE_CONTEXT / REPLAY_MISS`, `403 RESET_DISABLED`, `502 MODEL_FAILED`.
 시드 평가 ID가 102–104이므로 첫 평가는 `evaluation_id: 105`가 된다(예시 문서의 101과 다름). 대화 요청에는 응답으로 받은 ID를 사용한다.
 
+### Upstage Solar Pro 4 연결
+
+`.env` (6개 에이전트가 모두 같은 모델을 사용):
+
+```
+RUN_MODE=live
+LLM_BASE_URL=https://api.upstage.ai/v1
+LLM_MODEL=solar-pro-4
+LLM_API_KEY=up_xxxxxxxx
+LLM_TIMEOUT_SECONDS=60
+```
+
+단계별 점검 (PowerShell, 서버 없이):
+
+```
+.\.venv\Scripts\python.exe scripts\check_llm.py          # 연결 + 에이전트 A
+.\.venv\Scripts\python.exe scripts\check_llm.py --all    # A~F 전체
+```
+
+서버로 확인: `ALLOW_DEMO_RESET=true`로 서버 실행 → `.\.venv\Scripts\python.exe scripts\demo.py --mode live`.
+Solar Pro 4는 추론(reasoning)이 기본 꺼져 있어 JSON 응답을 그대로 사용합니다.
+
 ### 테스트
 
 > 명령어만 복사하세요. ` ``` ` 줄까지 PowerShell에 붙여넣으면 `CommandNotFoundException`이 납니다.
