@@ -83,6 +83,9 @@ $env:ALLOW_DEMO_RESET = "true"
 
 ### 테스트
 
+> 명령어만 복사하세요. ` ``` ` 줄까지 PowerShell에 붙여넣으면 `CommandNotFoundException`이 납니다.
+> `scripts\demo.py`는 서버가 **다른 터미널에서 실행 중**(`ALLOW_DEMO_RESET=true`)이어야 합니다.
+
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q                      # 모의 LLM/검색 28개, 키 불필요
 .\.venv\Scripts\python.exe scripts\demo.py --mode replay     # 실행 중인 서버로 시연 점검
