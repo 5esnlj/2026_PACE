@@ -10,6 +10,9 @@ from ..errors import ApiError, invalid, model_failed, not_found, stale
 from ..seed import STUDENT_TEAM_ID
 from . import replay
 
+# 대화 에이전트에 넘기는 최근 메시지 수(학생·거부기 6번 주고받은 만큼).
+HISTORY_LIMIT = 12
+
 
 def _student_team(ctx: AppContext, team_id: int) -> dict:
     team = ctx.db.get_team(team_id)
@@ -100,7 +103,7 @@ def _lesson3_context(ctx: AppContext, request: dict):
     if focus is None:
         raise stale("현재 평가에 없는 피드백입니다.")
     outline = ctx.db.get_outline(evaluation["outline_id"])["outline"]
-    history = ctx.db.messages(team_id, 3, evaluation_id=evaluation["evaluation_id"], limit=8)
+    history = ctx.db.messages(team_id, 3, evaluation_id=evaluation["evaluation_id"], limit=HISTORY_LIMIT)
     return {"request": request, "outline": outline, "focus": focus, "history": history}, {
         "evaluation_id": evaluation["evaluation_id"], "feedback_id": request["feedback_id"]}
 
@@ -111,7 +114,7 @@ def _lesson4_context(ctx: AppContext, request: dict):
     if found is None or not found["is_public"] or found["team_id"] == team_id:
         raise not_found("공개된 상대 글이 아닙니다.")
     target = {k: found[k] for k in ("outline_id", "team_id", "outline")}
-    history = ctx.db.messages(team_id, 4, target_outline_id=found["outline_id"], mode=request["mode"], limit=8)
+    history = ctx.db.messages(team_id, 4, target_outline_id=found["outline_id"], mode=request["mode"], limit=HISTORY_LIMIT)
     return {"request": request, "target": target, "history": history}, {"target_outline_id": found["outline_id"]}
 
 
@@ -124,9 +127,9 @@ async def chat(ctx: AppContext, request: dict) -> dict:
         payload, links = build(ctx, request)
         if mode == "replay":
             saved = replay.chat(request)
-            reply, expression = saved["reply"], saved["expression"]
+            reply, expression = roles.finish_reply(request["mode"], saved["reply"]), saved["expression"]
         else:
-            reply = await roles.run_f(ctx.llm, payload)
+            reply = await roles.run_chat(ctx.llm, payload)
             recent = payload["history"] + [
                 {"role": "user", "content": request["message"], "origin": mode},
                 {"role": "assistant", "content": reply, "origin": mode},

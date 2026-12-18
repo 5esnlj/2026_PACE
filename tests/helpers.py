@@ -23,6 +23,7 @@ class MockLLM:
     def __init__(self):
         self.events = []  # ("start"|"end", agent)
         self.calls = []  # (agent, payload)
+        self.systems = []  # (agent, system prompt)
         self.overrides = {}  # agent -> callable(payload) -> dict | str | httpx.Response
         self.fail_times = {}  # agent -> 앞으로 실패시킬 횟수 (잘못된 JSON)
 
@@ -31,9 +32,9 @@ class MockLLM:
         return len(self.calls)
 
     def default(self, agent, payload):
-        if agent == "F":
+        if agent in ("F", "H", "I", "J"):
             req = payload["request"]
-            return {"reply": f"[F:{req['lesson']}:{req['mode']}:h{len(payload['history'])}] 질문"}
+            return {"reply": f"[{agent}:{req['lesson']}:{req['mode']}:h{len(payload['history'])}] 질문"}
         return ex(agent + "Output")
 
     async def __call__(self, request: httpx.Request):
@@ -42,6 +43,7 @@ class MockLLM:
         agent = re.match(r"agent: (\w)", user).group(1)
         payload = json.loads(user.split("\n", 2)[2])
         self.calls.append((agent, payload))
+        self.systems.append((agent, body["messages"][0]["content"]))
         self.events.append(("start", agent))
         await asyncio.sleep(0.03)
         self.events.append(("end", agent))

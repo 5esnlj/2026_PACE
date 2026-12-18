@@ -1,4 +1,5 @@
-"""A–F 에이전트. 각 함수는 프롬프트 파일 + 입력 계약 + 출력 계약으로 공통 LLM 호출을 감싼다."""
+"""A–J 에이전트. 각 함수는 프롬프트 파일 + 입력 계약 + 출력 계약으로 공통 LLM 호출을 감싼다."""
+import re
 from difflib import SequenceMatcher
 from functools import lru_cache
 from pathlib import Path
@@ -122,48 +123,82 @@ async def run_g(llm: LLMClient, messages: list) -> str:
 
 
 def strip_echo(reply: str, message: str) -> str:
-    """답변이 학생 메시지를 그대로 따라 쓰며 시작하면 그 부분을 떼어 낸다."""
+    """답변이 학생 메시지를 그대로 따라 쓰며 시작하면 그 부분(뒤따르는 '라고' 같은 인용 조사 포함)을 떼어 낸다."""
     msg = message.strip()
-    rest = reply[len(msg):].lstrip(" \"'“”‘’,.!?~") if msg and reply.startswith(msg) else ""
+    if not msg or not reply.startswith(msg):
+        return reply
+    rest = reply[len(msg):].lstrip(" \"'“”‘’,.!?~")
+    if re.match(r"(이?라고|이?라는|이?란)\b", rest):
+        parts = re.split(r"(?<=[.?!])\s+", rest, maxsplit=1)
+        rest = parts[1] if len(parts) > 1 else ""
     return rest or reply
 
 
-def _avoid_repeats(history: list) -> str:
-    """이전 거부기 답변을 '다시 쓰지 말 문장'으로 시스템 프롬프트에 덧붙인다(같은 질문 반복 방지)."""
-    said = [m["content"] for m in history if m["role"] == "assistant"][-3:]
-    if not said:
-        return ""
-    lines = "\n".join(f"- {s}" for s in said)
-    return ("\n\n## 이미 한 말 (반복 금지)\n아래는 네가 이 대화에서 이미 한 말이다. 같은 질문, 같은 시작 문구, "
-            "같은 문장 구조를 다시 쓰지 말고 학생의 방금 답변에 맞춰 다음 단계로 넘어가라.\n" + lines)
+# 대화 모드별 에이전트: (에이전트, 프롬프트, 거부기 말투 적용 여부). 입출력 계약은 FInput/FOutput을 함께 쓴다.
+CHAT_AGENTS = {
+    "counterargument": ("F", "f_counterargument", True),
+    "critical_reading": ("H", "h_critical_reading", True),
+    "cross_examination": ("I", "i_cross_examination", True),
+    "opponent_simulation": ("J", "j_opponent_simulation", False),
+}
 
+
+def add_bugi(reply: str) -> str:
+    """거부기 답변의 마지막 문장만 ', 부기'로 끝낸다. 중간 문장에 붙은 '부기'는 뗀다."""
+    text = re.sub(r",?\s*(?<!거)부기(?=[.?!~]+\s+\S)", "", reply.rstrip())
+    body = text.rstrip(".?!~ ")
+    if re.search(r"(?<!거)부기$", body):
+        return text
+    mark = text[len(body):].strip()[:1] or "."
+    return f"{body}, 부기{mark}"
+
+
+def finish_reply(mode: str, reply: str) -> str:
+    return add_bugi(reply) if CHAT_AGENTS[mode][2] else reply
+
+
+def _context_hint(history: list, message: str = "") -> str:
+    """이전 거부기 답변을 시스템 프롬프트에 덧붙여 반복을 막고, 질문이 이어지면 이번엔 판단으로 끝내게 한다."""
+    said = [m["content"] for m in history if m["role"] == "assistant"]
+    hint = ""
+    if said:
+        lines = "\n".join(f"- {s}" for s in said[-3:])
+        hint = ("\n\n## 이미 한 말 (반복 금지)\n아래는 네가 이 대화에서 이미 한 말이다. 같은 질문, 같은 시작 문구, "
+                "같은 문장 구조를 다시 쓰지 말고 학생의 방금 답변에 맞춰 다음 단계로 넘어가라.\n" + lines)
+    if re.search(r"모르겠|잘 모르|모름", message):
+        hint += ("\n\n## 이번 답변 지시\n학생이 모르겠다고 했다. 지적을 되풀이하지 말고 범위를 좁혀, "
+                 "마지막 문장을 반드시 “A야, B야, 부기?” 같은 양자택일 질문으로 끝내라.")
+    elif len(said) >= 2 and all(s.rstrip().endswith("?") for s in said[-2:]):
+        hint += "\n\n최근 답변이 연달아 질문으로 끝났다. 이번 답변은 질문하지 말고 판단과 해야 할 일을 말하고 끝내라."
+    return hint
 
 def _too_similar(reply: str, history: list) -> bool:
     said = [m["content"] for m in history if m["role"] == "assistant"]
     return any(SequenceMatcher(None, reply, s).ratio() > 0.6 for s in said)
 
 
-async def run_f(llm: LLMClient, payload: dict) -> str:
+async def run_chat(llm: LLMClient, payload: dict) -> str:
+    """대화 모드에 맞는 에이전트(F·H·I·J)를 호출한다."""
     request, history = payload["request"], payload["history"]
-    name = "f_counterargument" if request["lesson"] == 3 else "f_" + request["mode"]
-    system = prompt(name) + _avoid_repeats(history)
+    agent, name, persona = CHAT_AGENTS[request["mode"]]
+    system = (prompt("geobugi_persona") + "\n\n" if persona else "") + prompt(name) + _context_hint(history, request["message"])
 
     similar = []
 
     def check(out):
-        if request["mode"] == "opponent_simulation":
+        if not persona:
             return
         msg = request["message"].strip(" \"'“”‘’.!?~")
-        quoted = len(msg) >= 8 and msg in out["reply"] and not out["reply"].startswith(msg)
+        quoted = len(msg) >= 8 and msg in out["reply"]
         if quoted or _too_similar(out["reply"], history):
             similar.append(out["reply"])
             raise ValueError("학생 말 인용 또는 이전 답변과 거의 같음")
 
     try:
-        out = await llm.call("F", system, payload, "FInput", "FOutput", check, temperature=0.7)
+        out = await llm.call(agent, system, payload, "FInput", "FOutput", check, temperature=0.7)
     except ApiError:
         if not similar:
             raise
         # 반복만 문제였다면 대화를 끊지 않고 마지막 답변을 쓴다.
         out = {"reply": similar[-1]}
-    return strip_echo(out["reply"], request["message"])
+    return finish_reply(request["mode"], strip_echo(out["reply"], request["message"]))

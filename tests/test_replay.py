@@ -2,6 +2,7 @@
 import pytest
 
 from backend import contracts
+from backend.agents.roles import add_bugi
 from backend.database import Database
 from tests.helpers import ex
 
@@ -51,7 +52,7 @@ def test_demo_sequence(client):
     assert [scores[k] for k in ("validity", "reliability", "appropriateness", "fairness")] == [1, None, 1, 1]
     assert evaluation["result"]["feedback"][0]["path"] == "/claim"
 
-    assert chat3(client, 105)["reply"] == ex("ChatResponse")["reply"]
+    assert chat3(client, 105)["reply"] == add_bugi(ex("ChatResponse")["reply"])
 
     dash = check("DashboardResponse", client.get("/api/dashboard?lesson=3"))
     assert dash["teams"][0]["status"] == "active" and dash["teams"][0]["chat_turns"] == 1
