@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+BRAVE_WEB_SEARCH = "https://api.search.brave.com/res/v1/web/search"
 
 
 def _load_dotenv(path: Path) -> None:
@@ -54,7 +55,7 @@ class Settings:
             llm_base_url=env("LLM_BASE_URL", "").strip(),
             llm_model=env("LLM_MODEL", "").strip(),
             llm_api_key=env("LLM_API_KEY", "").strip(),
-            search_api_url=env("SEARCH_API_URL", "").strip(),
+            search_api_url=env("SEARCH_API_URL", "").strip() or BRAVE_WEB_SEARCH,
             search_api_key=env("SEARCH_API_KEY", "").strip(),
             llm_timeout=float(env("LLM_TIMEOUT_SECONDS", "25")),
             search_timeout=float(env("SEARCH_TIMEOUT_SECONDS", "6")),

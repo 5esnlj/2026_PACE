@@ -592,11 +592,23 @@
             "live",
             "replay"
           ]
+        },
+        "expression": {
+          "enum": [
+            "neutral",
+            "happy",
+            "angry",
+            "sad",
+            "curious",
+            "proud",
+            "shocked"
+          ]
         }
       },
       "required": [
         "reply",
-        "origin"
+        "origin",
+        "expression"
       ],
       "additionalProperties": false
     },
@@ -1189,6 +1201,42 @@
     "EOutput": {
       "$ref": "#/$defs/Result"
     },
+    "GInput": {
+      "type": "object",
+      "properties": {
+        "messages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Message"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "messages"
+      ],
+      "additionalProperties": false
+    },
+    "GOutput": {
+      "type": "object",
+      "properties": {
+        "expression": {
+          "enum": [
+            "neutral",
+            "happy",
+            "angry",
+            "sad",
+            "curious",
+            "proud",
+            "shocked"
+          ]
+        }
+      },
+      "required": [
+        "expression"
+      ],
+      "additionalProperties": false
+    },
     "FInput": {
       "oneOf": [
         {
@@ -1435,6 +1483,10 @@
     "E": [
       "EInput",
       "EOutput"
+    ],
+    "G": [
+      "GInput",
+      "GOutput"
     ],
     "F": [
       "FInput",
@@ -2118,6 +2170,42 @@
         },
         "payload": {
           "$ref": "#/$defs/EOutput"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "GInput"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/GInput"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "GOutput"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/GOutput"
         }
       },
       "required": [

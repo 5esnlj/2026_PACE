@@ -6,7 +6,7 @@ from jsonschema import ValidationError
 from .. import contracts
 from ..agents import roles
 from ..context import AppContext
-from ..errors import invalid, model_failed, not_found, stale
+from ..errors import ApiError, invalid, model_failed, not_found, stale
 from ..seed import STUDENT_TEAM_ID
 from . import replay
 
@@ -123,10 +123,19 @@ async def chat(ctx: AppContext, request: dict) -> dict:
         build = _lesson3_context if request["lesson"] == 3 else _lesson4_context
         payload, links = build(ctx, request)
         if mode == "replay":
-            reply = replay.chat(request)
+            saved = replay.chat(request)
+            reply, expression = saved["reply"], saved["expression"]
         else:
             reply = await roles.run_f(ctx.llm, payload)
+            recent = payload["history"] + [
+                {"role": "user", "content": request["message"], "origin": mode},
+                {"role": "assistant", "content": reply, "origin": mode},
+            ]
+            try:
+                expression = await roles.run_g(ctx.llm, recent)
+            except ApiError:
+                expression = roles.guess_expression(recent)
         _commit_allowed(ctx, generation)
         base = {"team_id": team["team_id"], "lesson": request["lesson"], "mode": request["mode"], **links}
         ctx.db.save_chat_pair(base, request["message"], reply, mode)
-    return {"reply": reply, "origin": mode}
+    return {"reply": reply, "origin": mode, "expression": expression}

@@ -41,20 +41,21 @@ def test_scores_are_copied_from_b_c_d_not_e(live):
     assert body["result"]["scores"] == {"validity": 1, "reliability": None, "appropriateness": 1, "fairness": 1}
 
 
-def test_chat_calls_only_f_and_contexts_stay_separate(live):
+def test_chat_calls_f_then_g_and_contexts_stay_separate(live):
     client, llm = live
     eid = check("EvaluateResponse", client.post("/api/evaluate", json=ex("EvaluateRequest")))["evaluation_id"]
     before = llm.count
     r = check("ChatResponse", client.post("/api/chat", json=dict(ex("ChatRequest"), evaluation_id=eid)))
     assert r["origin"] == "live" and r["reply"].startswith("[F:3:counterargument:h0]")
-    assert llm.count == before + 1 and llm.calls[-1][0] == "F"
+    assert llm.count == before + 2 and [a for a, _ in llm.calls[-2:]] == ["F", "G"]
+    assert r["expression"] == "curious" and len(llm.calls[-1][1]["messages"]) == 2
     r = check("ChatResponse", client.post("/api/chat", json=dict(ex("ChatRequest"), evaluation_id=eid, message="두 번째")))
     assert "h2" in r["reply"]  # 방금 저장된 3차시 대화 한 쌍만 이력으로 전달된다
     for name in ("ChatRequest_4", "ChatRequest_cross_examination", "ChatRequest_opponent_simulation"):
         req = ex(name)
         reply = check("ChatResponse", client.post("/api/chat", json=req))["reply"]
         assert f"[F:4:{req['mode']}:h0]" in reply  # 3차시와 다른 모드의 대화가 섞이지 않는다
-    payload = llm.calls[-1][1]
+    payload = [p for a, p in llm.calls if a == "F"][-1]
     assert set(payload) == {"request", "target", "history"}
     assert "evaluation" not in json.dumps(payload) and "analysis" not in json.dumps(payload)
     again = check("ChatResponse", client.post("/api/chat", json=ex("ChatRequest_4")))["reply"]
@@ -177,3 +178,32 @@ def test_live_works_with_all_agent_inputs_valid_contracts(live):
     client.post("/api/evaluate", json=ex("EvaluateRequest"))
     for agent, payload in llm.calls:
         contracts.check(agent + "Input", payload)
+
+
+def test_expression_agent_failure_falls_back_without_breaking_chat(live):
+    client, llm = live
+    eid = check("EvaluateResponse", client.post("/api/evaluate", json=ex("EvaluateRequest")))["evaluation_id"]
+    llm.overrides["G"] = lambda payload: {"expression": "confused"}
+    r = check("ChatResponse", client.post("/api/chat", json=dict(ex("ChatRequest"), evaluation_id=eid)))
+    assert r["expression"] in ("neutral", "happy", "angry", "sad", "curious", "proud", "shocked")
+
+
+def test_f_reply_that_echoes_student_message_is_trimmed(live):
+    client, llm = live
+    eid = check("EvaluateResponse", client.post("/api/evaluate", json=ex("EvaluateRequest")))["evaluation_id"]
+    msg = "그냥 우리 말이 맞아!"
+    llm.overrides["F"] = lambda p: {"reply": msg + " 답답할 수 있지. 상대는 뭐라고 물을까?"}
+    r = check("ChatResponse", client.post("/api/chat", json=dict(ex("ChatRequest"), evaluation_id=eid, message=msg)))
+    assert r["reply"] == "답답할 수 있지. 상대는 뭐라고 물을까?"
+
+
+def test_f_retries_once_when_reply_repeats_previous_question(live):
+    client, llm = live
+    eid = check("EvaluateResponse", client.post("/api/evaluate", json=ex("EvaluateRequest")))["evaluation_id"]
+    same = "그 설문 20명이 주민 전체를 대표할 수 있을까?"
+    replies = iter([same, same, "그럼 어디서 100명을 고르면 좋을까?"])
+    llm.overrides["F"] = lambda p: {"reply": next(replies)}
+    req = dict(ex("ChatRequest"), evaluation_id=eid)
+    assert check("ChatResponse", client.post("/api/chat", json=req))["reply"] == same
+    r = check("ChatResponse", client.post("/api/chat", json=dict(req, message="100명이면 돼?")))
+    assert r["reply"] == "그럼 어디서 100명을 고르면 좋을까?"

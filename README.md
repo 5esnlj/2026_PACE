@@ -56,7 +56,8 @@ $env:ALLOW_DEMO_RESET = "true"
 | `FRONTEND_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | CORS 허용 출처 |
 | `LLM_BASE_URL` | – | OpenAI 호환 Chat Completions 주소 (예: `https://api.openai.com/v1`) |
 | `LLM_MODEL` / `LLM_API_KEY` | – | live에서 필수 |
-| `SEARCH_API_URL` / `SEARCH_API_KEY` | – | Brave Search API (`https://api.search.brave.com/res/v1/web/search`). 없으면 출처 URL 원문 확인만 수행 |
+| `SEARCH_API_KEY` | – | Brave Search API 키(`X-Subscription-Token`). 없으면 출처 URL 원문 확인만 수행 |
+| `SEARCH_API_URL` | Brave 웹 검색 | 비워 두면 `https://api.search.brave.com/res/v1/web/search` |
 | `LLM_TIMEOUT_SECONDS` / `SEARCH_TIMEOUT_SECONDS` | 25 / 6 | 시간 제한 |
 
 키는 코드·로그·저장소에 남기지 않는다(`.env`는 git 제외). live에서 키가 없거나 실패하면 `502 MODEL_FAILED`를 반환하며 replay로 자동 전환하지 않는다.
@@ -97,8 +98,12 @@ LLM_TIMEOUT_SECONDS=60
 
 ```
 .\.venv\Scripts\python.exe scripts\check_llm.py          # 연결 + 에이전트 A
-.\.venv\Scripts\python.exe scripts\check_llm.py --all    # A~F 전체
+.\.venv\Scripts\python.exe scripts\check_llm.py --all    # A~G 전체
+.\.venv\Scripts\python.exe scripts\check_llm.py --search # Brave 검색 키 점검(LLM 불필요)
 ```
+
+> 시드의 A모둠 개요는 가상 설문(`S1`, simulated)만 인용하므로 검색 대상이 아니며 신뢰성은 규칙상 항상 null(판단 보류)입니다.
+> 검색 검증을 시연하려면 개요가 실제 공개 출처(`kind: web/document`, `simulated: false`)를 인용해야 합니다.
 
 서버로 확인: `ALLOW_DEMO_RESET=true`로 서버 실행 → `.\.venv\Scripts\python.exe scripts\demo.py --mode live`.
 Solar Pro 4는 추론(reasoning)이 기본 꺼져 있어 JSON 응답을 그대로 사용합니다.
@@ -109,7 +114,7 @@ Solar Pro 4는 추론(reasoning)이 기본 꺼져 있어 JSON 응답을 그대�
 > `scripts\demo.py`는 서버가 **다른 터미널에서 실행 중**(`ALLOW_DEMO_RESET=true`)이어야 합니다.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q                      # 모의 LLM/검색 28개, 키 불필요
+.\.venv\Scripts\python.exe -m pytest -q                      # 모의 LLM/검색 30개, 키 불필요
 .\.venv\Scripts\python.exe scripts\demo.py --mode replay     # 실행 중인 서버로 시연 점검
 .\.venv\Scripts\python.exe contracts\validate.py             # 계약 예시 검증
 ```
@@ -139,3 +144,37 @@ Invoke-RestMethod "$b/api/dashboard?lesson=3"
 ## 검증 범위
 
 pytest 28개와 replay 서버 시연(`scripts/demo.py`)을 통과했다. 실제 LLM·검색 API는 키가 없어 호출해 보지 않았으며, 모의 서버로만 검증했다. 실제 사용 전 소량으로 시험 호출을 권장한다.
+
+## 프론트엔드 (React) 와 표정 Agent (G)
+
+학생 화면(3·4차시)과 교사 대시보드를 `frontend/`(Vite + React)에서 제공합니다. 로고와 표정 이미지는 `frontend/public/turtle/`에 있습니다.
+
+```powershell
+# 터미널 1: 백엔드
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --port 8000
+# 터미널 2: 프론트엔드 (PowerShell 정책 오류가 나면 npm.cmd 사용)
+cd frontend
+npm.cmd install
+npm.cmd run dev      # http://localhost:5173
+```
+
+- API 주소는 `frontend/.env`의 `VITE_API_BASE`(기본 `http://127.0.0.1:8000`)로 바꿉니다.
+- 7번째 Agent **G**는 최근 대화를 보고 거부기의 표정을 고릅니다. `POST /api/chat` 응답에 `expression` 필드
+  (`neutral|happy|angry|sad|curious|proud|shocked`)가 추가되었고, 프론트가 같은 이름의 이미지를 보여 줍니다.
+- live 모드에서 chat은 F → G 순으로 LLM을 2회 호출합니다. G가 실패하거나 잘못된 값을 내면 키워드 규칙으로 표정을 정하므로 대화는 끊기지 않습니다. replay 모드는 저장된 예시의 표정을 씁니다.
+- replay 모드에서는 저장된 예시 문장만 응답하므로, 채팅창 위의 "예비 시연 문장" 버튼을 눌러 입력하세요.
+
+### 화면 구성 (Figma `거부기 UI` 기준)
+
+| 화면 | 내용 |
+|---|---|
+| S-01 | 논증 개요 쓰기 + 조사한 자료 → "거부기에게 점검받기" |
+| S-02 | 전체 논증 피드백(4기준) · 문장별 피드백 · 내 개요 고치기 + 오른쪽 채팅 |
+| S-03 / S-06 | "창 줄이기": 큰 거부기 표정 + 채팅만 보기 |
+| S-04 | 상대 모둠(B모둠) 정책 제안 읽기 |
+| S-05 | 상대 개요 · 거부기의 질문(비판적 읽기/반대 신문/상대 모둠 역할 선택) · 반대 입론과 질문 + 채팅 |
+| T-01 / T-03 | 교사: 3·4차시 모둠별 활동 현황 (DB 저장 데이터만 조회) |
+| T-02 / T-04 | 교사: 모둠 상세(제출 개요, 평가 결과, 대화 기록) |
+
+- 화면 상단 가운데의 **시연 바**(Figma에는 없는 시연용 조작)로 학생/교사, 3/4차시를 바꾸고 데모를 초기화합니다.
+- 화면은 1440px 데스크톱 시안 기준이며, 창이 1280px보다 좁으면 가로 스크롤됩니다.

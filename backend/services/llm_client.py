@@ -42,14 +42,14 @@ class LLMClient:
         s = self.settings
         return bool(s.llm_base_url and s.llm_model and s.llm_api_key)
 
-    async def _chat(self, system: str, user: str) -> str:
+    async def _chat(self, system: str, user: str, temperature: float = 0.2) -> str:
         s = self.settings
         resp = await self._client().post(
             s.llm_base_url.rstrip("/") + "/chat/completions",
             headers={"Authorization": f"Bearer {s.llm_api_key}"},
             json={
                 "model": s.llm_model,
-                "temperature": 0.2,
+                "temperature": temperature,
                 "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             },
@@ -67,6 +67,7 @@ class LLMClient:
         input_contract: str,
         output_contract: str,
         check: Optional[Callable[[dict], None]] = None,
+        temperature: float = 0.2,
     ) -> dict:
         """입력 검증 → 호출 → JSON 파싱 → 출력 검증 → 객체 반환. 장애나 잘못된 출력은 1회 재시도한다."""
         try:
@@ -83,7 +84,7 @@ class LLMClient:
             started = time.perf_counter()
             status = "ok"
             try:
-                out = _parse_json(await self._chat(COMMON_RULES + system_prompt, user))
+                out = _parse_json(await self._chat(COMMON_RULES + system_prompt, user, temperature))
                 contracts.check(output_contract, out)
                 if check:
                     check(out)

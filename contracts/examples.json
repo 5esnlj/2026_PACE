@@ -402,7 +402,8 @@
     "contract": "ChatResponse",
     "payload": {
       "reply": "그럴 수 있지. 이 골목에서도 그랬다는 걸 어떤 기록에서 확인할 수 있어?",
-      "origin": "replay"
+      "origin": "replay",
+      "expression": "curious"
     }
   },
   "ChatRequest_4": {
@@ -419,7 +420,8 @@
     "contract": "ChatResponse",
     "payload": {
       "reply": "상대 글에서 어떤 표현을 보고 그렇게 판단했어?",
-      "origin": "replay"
+      "origin": "replay",
+      "expression": "curious"
     }
   },
   "ChatRequest_cross_examination": {
@@ -436,7 +438,8 @@
     "contract": "ChatResponse",
     "payload": {
       "reply": "이 질문으로 어느 주장을 확인하려는 거야?",
-      "origin": "replay"
+      "origin": "replay",
+      "expression": "curious"
     }
   },
   "ChatRequest_opponent_simulation": {
@@ -453,7 +456,8 @@
     "contract": "ChatResponse",
     "payload": {
       "reply": "제출한 글에는 구체적인 장소를 적지 않았습니다.",
-      "origin": "replay"
+      "origin": "replay",
+      "expression": "neutral"
     }
   },
   "DetailRequest": {
@@ -1154,6 +1158,29 @@
     "contract": "FOutput",
     "payload": {
       "reply": "상대 글에서 어떤 표현을 보고 그렇게 판단했어?"
+    }
+  },
+  "GInput": {
+    "contract": "GInput",
+    "payload": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "밖에서 대화하면 시끄럽잖아.",
+          "origin": "replay"
+        },
+        {
+          "role": "assistant",
+          "content": "그럴 수 있지. 이 골목에서도 그랬다는 걸 어떤 기록에서 확인할 수 있어?",
+          "origin": "replay"
+        }
+      ]
+    }
+  },
+  "GOutput": {
+    "contract": "GOutput",
+    "payload": {
+      "expression": "curious"
     }
   }
 }

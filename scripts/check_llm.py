@@ -37,13 +37,47 @@ async def main(run_all):
         c = await roles.run_c(llm, case, a, [])
         e = await roles.run_e(llm, case, a, b, c, d)
         print("[B,C,D,E] OK scores:", e["scores"])
-        f = await roles.run_f(llm, {"request": ex("ChatRequest"), "target": None, "history": []})
-        print("[F]", f)
+        focus = next(f for f in e["feedback"] if f["feedback_id"] == ex("ChatRequest")["feedback_id"]) \
+            if any(f["feedback_id"] == ex("ChatRequest")["feedback_id"] for f in e["feedback"]) else e["feedback"][0]
+        req3 = dict(ex("ChatRequest"), feedback_id=focus["feedback_id"])
+        f3 = await roles.run_f(llm, {"request": req3, "outline": case["outline"], "focus": focus, "history": []})
+        print("[F 3차시]", f3)
+        req4 = ex("ChatRequest_4")
+        target = {"outline_id": 2, "team_id": 2, "outline": db.get_outline(2)["outline"]}
+        f4 = await roles.run_f(llm, {"request": req4, "target": target, "history": []})
+        print("[F 4차시]", f4)
+        msgs = [{"role": "user", "content": req3["message"], "origin": "live"},
+                {"role": "assistant", "content": f3, "origin": "live"}]
+        print("[G 표정]", await roles.run_g(llm, msgs))
     await llm.close()
     print("OK")
+
+
+async def check_search():
+    """Brave Search 키 점검: 검색 1회 + 첫 결과 원문 확인. 학생 글은 보내지 않는다."""
+    from backend.services.search import SearchService
+    s = Settings.from_env()
+    print(f"search={s.search_api_url} key={'설정됨' if s.search_api_key else '없음'}")
+    if not s.search_api_key:
+        sys.exit("SEARCH_API_KEY 를 설정하세요 (.env 또는 환경변수).")
+    svc = SearchService(s)
+    q = "연남동 경의선숲길 소음 민원"
+    r = await svc._client().get(s.search_api_url, params={"q": q, "count": 3},
+                                headers={"X-Subscription-Token": s.search_api_key, "Accept": "application/json"})
+    print(f"[검색] HTTP {r.status_code}")
+    if r.status_code != 200:
+        await svc.close()
+        sys.exit(f"검색 실패: {r.text[:200]}  (401/422면 키 확인, 429면 요청 한도 초과)")
+    hits = await svc._search_and_fetch(q)
+    await svc.close()
+    for h in hits:
+        print(" -", h["title"][:50], "|", h["url"])
+    print("OK" if hits else "검색은 됐지만 원문을 가져온 페이지가 없습니다.")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--all", action="store_true")
-    asyncio.run(main(ap.parse_args().all))
+    ap.add_argument("--search", action="store_true", help="Brave Search 키만 점검")
+    args = ap.parse_args()
+    asyncio.run(check_search() if args.search else main(args.all))
