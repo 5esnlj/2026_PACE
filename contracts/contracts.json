@@ -1,0 +1,2184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Scores": {
+      "type": "object",
+      "properties": {
+        "validity": {
+          "enum": [
+            0,
+            1,
+            2,
+            null
+          ]
+        },
+        "reliability": {
+          "enum": [
+            0,
+            1,
+            2,
+            null
+          ]
+        },
+        "appropriateness": {
+          "enum": [
+            0,
+            1,
+            2,
+            null
+          ]
+        },
+        "fairness": {
+          "enum": [
+            0,
+            1,
+            2,
+            null
+          ]
+        }
+      },
+      "required": [
+        "validity",
+        "reliability",
+        "appropriateness",
+        "fairness"
+      ],
+      "additionalProperties": false
+    },
+    "Source": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "kind": {
+          "enum": [
+            "field",
+            "web",
+            "document"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "url": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^https?://[^\\s]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "excerpt": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "simulated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "title",
+        "url",
+        "excerpt",
+        "simulated"
+      ],
+      "additionalProperties": false
+    },
+    "Team": {
+      "type": "object",
+      "properties": {
+        "team_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "region": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "topic": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "problem": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "stakeholders": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "team_id",
+        "name",
+        "region",
+        "topic",
+        "problem",
+        "stakeholders",
+        "sources"
+      ],
+      "additionalProperties": false
+    },
+    "Outline": {
+      "type": "object",
+      "properties": {
+        "claim": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "source_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 0
+              }
+            },
+            "required": [
+              "text",
+              "source_ids"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        },
+        "counterargument": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rebuttal": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "claim",
+        "reasons",
+        "evidence",
+        "counterargument",
+        "rebuttal"
+      ],
+      "additionalProperties": false
+    },
+    "Target": {
+      "type": "object",
+      "properties": {
+        "outline_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "team_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "outline": {
+          "$ref": "#/$defs/Outline"
+        }
+      },
+      "required": [
+        "outline_id",
+        "team_id",
+        "outline"
+      ],
+      "additionalProperties": false
+    },
+    "Case": {
+      "type": "object",
+      "properties": {
+        "team": {
+          "$ref": "#/$defs/Team"
+        },
+        "outline": {
+          "$ref": "#/$defs/Outline"
+        }
+      },
+      "required": [
+        "team",
+        "outline"
+      ],
+      "additionalProperties": false
+    },
+    "Finding": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^/(claim|reasons|evidence|counterargument|rebuttal)(/[0-9]+(/text)?)?$"
+        },
+        "issue": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "path",
+        "issue"
+      ],
+      "additionalProperties": false
+    },
+    "Feedback": {
+      "type": "object",
+      "properties": {
+        "feedback_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^/(claim|reasons|evidence|counterargument|rebuttal)(/[0-9]+(/text)?)?$"
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "validity",
+              "reliability",
+              "appropriateness",
+              "fairness"
+            ]
+          },
+          "minItems": 1
+        },
+        "issue": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "revision_goal": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "question": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "feedback_id",
+        "path",
+        "criteria",
+        "issue",
+        "revision_goal",
+        "question"
+      ],
+      "additionalProperties": false
+    },
+    "Result": {
+      "type": "object",
+      "properties": {
+        "scores": {
+          "$ref": "#/$defs/Scores"
+        },
+        "feedback": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Feedback"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "scores",
+        "feedback"
+      ],
+      "additionalProperties": false
+    },
+    "Evaluation": {
+      "type": "object",
+      "properties": {
+        "evaluation_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "outline_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "origin": {
+          "enum": [
+            "live",
+            "replay"
+          ]
+        },
+        "result": {
+          "$ref": "#/$defs/Result"
+        }
+      },
+      "required": [
+        "evaluation_id",
+        "outline_id",
+        "origin",
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    "Message": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "enum": [
+            "user",
+            "assistant"
+          ]
+        },
+        "content": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "origin": {
+          "enum": [
+            "live",
+            "replay"
+          ]
+        }
+      },
+      "required": [
+        "role",
+        "content",
+        "origin"
+      ],
+      "additionalProperties": false
+    },
+    "ChatRequest": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "team_id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "lesson": {
+              "enum": [
+                3
+              ]
+            },
+            "mode": {
+              "enum": [
+                "counterargument"
+              ]
+            },
+            "evaluation_id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "feedback_id": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "message": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "team_id",
+            "lesson",
+            "mode",
+            "evaluation_id",
+            "feedback_id",
+            "message"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "team_id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "lesson": {
+              "enum": [
+                4
+              ]
+            },
+            "mode": {
+              "enum": [
+                "critical_reading",
+                "cross_examination",
+                "opponent_simulation"
+              ]
+            },
+            "target_outline_id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "message": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "team_id",
+            "lesson",
+            "mode",
+            "target_outline_id",
+            "message"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "TeamViewRequest": {
+      "type": "object",
+      "properties": {
+        "team_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lesson": {
+          "enum": [
+            3,
+            4
+          ]
+        }
+      },
+      "required": [
+        "team_id",
+        "lesson"
+      ],
+      "additionalProperties": false
+    },
+    "TeamViewResponse": {
+      "type": "object",
+      "properties": {
+        "run_mode": {
+          "enum": [
+            "live",
+            "replay"
+          ]
+        },
+        "lesson": {
+          "enum": [
+            3,
+            4
+          ]
+        },
+        "team": {
+          "$ref": "#/$defs/Team"
+        },
+        "outline": {
+          "$ref": "#/$defs/Outline"
+        },
+        "evaluation": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Evaluation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "target": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Target"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Message"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "run_mode",
+        "lesson",
+        "team",
+        "outline",
+        "evaluation",
+        "target",
+        "history"
+      ],
+      "additionalProperties": false
+    },
+    "EvaluateRequest": {
+      "type": "object",
+      "properties": {
+        "team_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lesson": {
+          "enum": [
+            3
+          ]
+        },
+        "outline": {
+          "$ref": "#/$defs/Outline"
+        }
+      },
+      "required": [
+        "team_id",
+        "lesson",
+        "outline"
+      ],
+      "additionalProperties": false
+    },
+    "EvaluateResponse": {
+      "$ref": "#/$defs/Evaluation"
+    },
+    "ChatResponse": {
+      "type": "object",
+      "properties": {
+        "reply": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "origin": {
+          "enum": [
+            "live",
+            "replay"
+          ]
+        }
+      },
+      "required": [
+        "reply",
+        "origin"
+      ],
+      "additionalProperties": false
+    },
+    "Row": {
+      "type": "object",
+      "properties": {
+        "team_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "scores": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Scores"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "chat_turns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "status": {
+          "enum": [
+            "waiting",
+            "reviewing",
+            "active"
+          ]
+        },
+        "origin": {
+          "oneOf": [
+            {
+              "enum": [
+                "live",
+                "replay"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "team_id",
+        "name",
+        "scores",
+        "chat_turns",
+        "status",
+        "origin"
+      ],
+      "additionalProperties": false
+    },
+    "DashboardRequest": {
+      "type": "object",
+      "properties": {
+        "lesson": {
+          "enum": [
+            3,
+            4
+          ]
+        }
+      },
+      "required": [
+        "lesson"
+      ],
+      "additionalProperties": false
+    },
+    "DashboardResponse": {
+      "type": "object",
+      "properties": {
+        "lesson": {
+          "enum": [
+            3,
+            4
+          ]
+        },
+        "teams": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Row"
+          },
+          "minItems": 0
+        },
+        "total_chat_turns": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "lesson",
+        "teams",
+        "total_chat_turns"
+      ],
+      "additionalProperties": false
+    },
+    "DetailRequest": {
+      "type": "object",
+      "properties": {
+        "team_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lesson": {
+          "enum": [
+            3,
+            4
+          ]
+        }
+      },
+      "required": [
+        "team_id",
+        "lesson"
+      ],
+      "additionalProperties": false
+    },
+    "DetailResponse": {
+      "type": "object",
+      "properties": {
+        "lesson": {
+          "enum": [
+            3,
+            4
+          ]
+        },
+        "team": {
+          "$ref": "#/$defs/Team"
+        },
+        "outline": {
+          "$ref": "#/$defs/Outline"
+        },
+        "evaluation": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Evaluation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Message"
+          },
+          "minItems": 0
+        },
+        "target": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Target"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "lesson",
+        "team",
+        "outline",
+        "evaluation",
+        "history",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "ResetRequest": {
+      "type": "object",
+      "properties": {
+        "confirm": {
+          "enum": [
+            "RESET_DEMO"
+          ]
+        },
+        "run_mode": {
+          "enum": [
+            "live",
+            "replay"
+          ]
+        }
+      },
+      "required": [
+        "confirm",
+        "run_mode"
+      ],
+      "additionalProperties": false
+    },
+    "ResetResponse": {
+      "type": "object",
+      "properties": {
+        "reset": {
+          "enum": [
+            true
+          ]
+        },
+        "run_mode": {
+          "enum": [
+            "live",
+            "replay"
+          ]
+        }
+      },
+      "required": [
+        "reset",
+        "run_mode"
+      ],
+      "additionalProperties": false
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "enum": [
+            "INVALID_INPUT",
+            "NOT_FOUND",
+            "STALE_CONTEXT",
+            "REPLAY_MISS",
+            "MODEL_FAILED",
+            "RESET_DISABLED"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "AInput": {
+      "$ref": "#/$defs/Case"
+    },
+    "AOutput": {
+      "type": "object",
+      "properties": {
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "support": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "conclusion": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "support",
+              "conclusion"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^/(claim|reasons|evidence|counterargument|rebuttal)(/[0-9]+(/text)?)?$"
+          },
+          "minItems": 0
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^/(claim|reasons|evidence|counterargument|rebuttal)(/[0-9]+(/text)?)?$"
+              },
+              "statement": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "source_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 0
+              }
+            },
+            "required": [
+              "path",
+              "statement",
+              "source_ids"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "links",
+        "assumptions",
+        "missing",
+        "checks"
+      ],
+      "additionalProperties": false
+    },
+    "BInput": {
+      "type": "object",
+      "properties": {
+        "context": {
+          "$ref": "#/$defs/Case"
+        },
+        "parsed": {
+          "$ref": "#/$defs/AOutput"
+        }
+      },
+      "required": [
+        "context",
+        "parsed"
+      ],
+      "additionalProperties": false
+    },
+    "BOutput": {
+      "type": "object",
+      "properties": {
+        "validity": {
+          "enum": [
+            0,
+            1,
+            2,
+            null
+          ]
+        },
+        "appropriateness": {
+          "enum": [
+            0,
+            1,
+            2,
+            null
+          ]
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Finding"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "validity",
+        "appropriateness",
+        "findings"
+      ],
+      "additionalProperties": false
+    },
+    "Hit": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https?://[^\\s]+$"
+        },
+        "title": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "excerpt": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "url",
+        "title",
+        "excerpt"
+      ],
+      "additionalProperties": false
+    },
+    "SearchRequest": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "additionalProperties": false
+    },
+    "SearchResponse": {
+      "type": "object",
+      "properties": {
+        "hits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Hit"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "hits"
+      ],
+      "additionalProperties": false
+    },
+    "CInput": {
+      "type": "object",
+      "properties": {
+        "context": {
+          "$ref": "#/$defs/Case"
+        },
+        "parsed": {
+          "$ref": "#/$defs/AOutput"
+        },
+        "hits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Hit"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "context",
+        "parsed",
+        "hits"
+      ],
+      "additionalProperties": false
+    },
+    "COutput": {
+      "type": "object",
+      "properties": {
+        "reliability": {
+          "enum": [
+            0,
+            1,
+            2,
+            null
+          ]
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^/(claim|reasons|evidence|counterargument|rebuttal)(/[0-9]+(/text)?)?$"
+              },
+              "status": {
+                "enum": [
+                  "SUPPORTED",
+                  "PARTIAL",
+                  "CONTRADICTED",
+                  "UNVERIFIABLE",
+                  "MISSING_SOURCE",
+                  "SIMULATED"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "citations": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^https?://[^\\s]+$"
+                },
+                "minItems": 0
+              }
+            },
+            "required": [
+              "path",
+              "status",
+              "note",
+              "citations"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "reliability",
+        "checks"
+      ],
+      "additionalProperties": false
+    },
+    "DInput": {
+      "type": "object",
+      "properties": {
+        "context": {
+          "$ref": "#/$defs/Case"
+        },
+        "parsed": {
+          "$ref": "#/$defs/AOutput"
+        }
+      },
+      "required": [
+        "context",
+        "parsed"
+      ],
+      "additionalProperties": false
+    },
+    "DOutput": {
+      "type": "object",
+      "properties": {
+        "fairness": {
+          "enum": [
+            0,
+            1,
+            2,
+            null
+          ]
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Finding"
+          },
+          "minItems": 0
+        },
+        "perspectives": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "fairness",
+        "findings",
+        "perspectives"
+      ],
+      "additionalProperties": false
+    },
+    "EInput": {
+      "type": "object",
+      "properties": {
+        "context": {
+          "$ref": "#/$defs/Case"
+        },
+        "parsed": {
+          "$ref": "#/$defs/AOutput"
+        },
+        "logic": {
+          "$ref": "#/$defs/BOutput"
+        },
+        "verification": {
+          "$ref": "#/$defs/COutput"
+        },
+        "perspective": {
+          "$ref": "#/$defs/DOutput"
+        }
+      },
+      "required": [
+        "context",
+        "parsed",
+        "logic",
+        "verification",
+        "perspective"
+      ],
+      "additionalProperties": false
+    },
+    "EOutput": {
+      "$ref": "#/$defs/Result"
+    },
+    "FInput": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "object",
+              "properties": {
+                "team_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "lesson": {
+                  "enum": [
+                    3
+                  ]
+                },
+                "mode": {
+                  "enum": [
+                    "counterargument"
+                  ]
+                },
+                "evaluation_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "feedback_id": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "message": {
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              },
+              "required": [
+                "team_id",
+                "lesson",
+                "mode",
+                "evaluation_id",
+                "feedback_id",
+                "message"
+              ],
+              "additionalProperties": false
+            },
+            "outline": {
+              "$ref": "#/$defs/Outline"
+            },
+            "focus": {
+              "$ref": "#/$defs/Feedback"
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Message"
+              },
+              "minItems": 0
+            }
+          },
+          "required": [
+            "request",
+            "outline",
+            "focus",
+            "history"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "object",
+              "properties": {
+                "team_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "lesson": {
+                  "enum": [
+                    4
+                  ]
+                },
+                "mode": {
+                  "enum": [
+                    "critical_reading",
+                    "cross_examination",
+                    "opponent_simulation"
+                  ]
+                },
+                "target_outline_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "message": {
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              },
+              "required": [
+                "team_id",
+                "lesson",
+                "mode",
+                "target_outline_id",
+                "message"
+              ],
+              "additionalProperties": false
+            },
+            "target": {
+              "$ref": "#/$defs/Target"
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Message"
+              },
+              "minItems": 0
+            }
+          },
+          "required": [
+            "request",
+            "target",
+            "history"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "FOutput": {
+      "type": "object",
+      "properties": {
+        "reply": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "reply"
+      ],
+      "additionalProperties": false
+    },
+    "Seed": {
+      "type": "object",
+      "properties": {
+        "teams": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "team": {
+                "$ref": "#/$defs/Team"
+              },
+              "outline_id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "outline": {
+                "$ref": "#/$defs/Outline"
+              },
+              "evaluation": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/Evaluation"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "history": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Message"
+                },
+                "minItems": 0
+              }
+            },
+            "required": [
+              "team",
+              "outline_id",
+              "outline",
+              "evaluation",
+              "history"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 4
+        }
+      },
+      "required": [
+        "teams"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "x-api": {
+    "TeamView": {
+      "route": "GET /api/teams/{team_id}",
+      "request": "TeamViewRequest",
+      "response": "TeamViewResponse"
+    },
+    "Evaluate": {
+      "route": "POST /api/evaluate",
+      "request": "EvaluateRequest",
+      "response": "EvaluateResponse"
+    },
+    "Chat": {
+      "route": "POST /api/chat",
+      "request": "ChatRequest",
+      "response": "ChatResponse"
+    },
+    "Dashboard": {
+      "route": "GET /api/dashboard",
+      "request": "DashboardRequest",
+      "response": "DashboardResponse"
+    },
+    "Detail": {
+      "route": "GET /api/dashboard/{team_id}",
+      "request": "DetailRequest",
+      "response": "DetailResponse"
+    },
+    "Reset": {
+      "route": "POST /api/demo/reset",
+      "request": "ResetRequest",
+      "response": "ResetResponse"
+    }
+  },
+  "x-agents": {
+    "A": [
+      "AInput",
+      "AOutput"
+    ],
+    "B": [
+      "BInput",
+      "BOutput"
+    ],
+    "C": [
+      "CInput",
+      "COutput"
+    ],
+    "D": [
+      "DInput",
+      "DOutput"
+    ],
+    "E": [
+      "EInput",
+      "EOutput"
+    ],
+    "F": [
+      "FInput",
+      "FOutput"
+    ]
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "Scores"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/Scores"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "Source"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/Source"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "Team"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/Team"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "Outline"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/Outline"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "Target"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/Target"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "Case"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/Case"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "Finding"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/Finding"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "Feedback"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/Feedback"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "Result"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/Result"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "Evaluation"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/Evaluation"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "Message"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/Message"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "ChatRequest"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/ChatRequest"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "TeamViewRequest"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/TeamViewRequest"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "TeamViewResponse"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/TeamViewResponse"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "EvaluateRequest"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/EvaluateRequest"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "EvaluateResponse"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/EvaluateResponse"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "ChatResponse"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/ChatResponse"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "Row"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/Row"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "DashboardRequest"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/DashboardRequest"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "DashboardResponse"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/DashboardResponse"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "DetailRequest"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/DetailRequest"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "DetailResponse"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/DetailResponse"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "ResetRequest"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/ResetRequest"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "ResetResponse"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/ResetResponse"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "Error"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/Error"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "AInput"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/AInput"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "AOutput"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/AOutput"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "BInput"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/BInput"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "BOutput"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/BOutput"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "Hit"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/Hit"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "SearchRequest"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/SearchRequest"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "SearchResponse"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/SearchResponse"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "CInput"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/CInput"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "COutput"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/COutput"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "DInput"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/DInput"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "DOutput"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/DOutput"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "EInput"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/EInput"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "EOutput"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/EOutput"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "FInput"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/FInput"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "FOutput"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/FOutput"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "enum": [
+            "Seed"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/Seed"
+        }
+      },
+      "required": [
+        "contract",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
