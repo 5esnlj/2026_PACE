@@ -39,11 +39,47 @@ F·H·I는 공통 말투 `prompts/geobugi_persona.md`(깐깐하고 까칠한 코
 
 교사 대시보드는 DB 조회만 하며 LLM·검색을 호출하지 않는다. 개요 버전 비교와 적응형 스캐폴딩은 구현하지 않았다.
 
+### 에이전트 흐름
+
+```mermaid
+flowchart LR
+    subgraph EV["POST /api/evaluate (3차시 개요 평가)"]
+        direction LR
+        O[학생 개요] --> A[A 구조 분석]
+        A --> B[B 논리 검토]
+        A --> S[외부 검색<br/>Brave + 원문 확인] --> C[C 근거 검증]
+        A --> D[D 관점·공정성]
+        B --> E[E 피드백 정리]
+        C --> E
+        D --> E
+    end
+
+    subgraph CH["POST /api/chat (대화)"]
+        direction LR
+        M{대화 모드} -->|3차시 counterargument| F[F 반론 대화]
+        M -->|4차시 critical_reading| H[H 비판적 읽기]
+        M -->|4차시 cross_examination| I[I 반대 신문 점검]
+        M -->|4차시 opponent_simulation| J[J 상대 모둠 역할]
+        F --> G[G 표정 선택]
+        H --> G
+        I --> G
+        J --> G
+    end
+
+    E -->|평가·피드백 저장| DB[(SQLite)]
+    E -.->|학생이 고른 피드백| F
+    G -->|답변·표정·내부 판정 저장| DB
+    DB -->|조회만| T[교사 대시보드]
+```
+
+- B·C·D는 A의 구조 분석을 받아 병렬로 실행된다. replay 모드에서는 LLM·검색 대신 저장된 예시 응답을 쓴다.
+- 대화 에이전트는 같은 맥락의 최근 메시지 12개를 함께 받으며, F·H·I는 거부기 말투(`, 부기`)를 쓴다.
+
 ## 실행
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt   # 실행용 requirements.txt + pytest
 Copy-Item .env.example .env        # 필요 시 수정
 $env:ALLOW_DEMO_RESET = "true"
 .\.venv\Scripts\python.exe -m uvicorn backend.main:app --port 8000
@@ -119,7 +155,7 @@ Solar Pro 4는 추론(reasoning)이 기본 꺼져 있어 JSON 응답을 그대�
 > `scripts\demo.py`는 서버가 **다른 터미널에서 실행 중**(`ALLOW_DEMO_RESET=true`)이어야 합니다.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q                      # 모의 LLM/검색 34개, 키 불필요
+.\.venv\Scripts\python.exe -m pytest -q                      # 모의 LLM/검색 39개, 키 불필요
 .\.venv\Scripts\python.exe scripts\demo.py --mode replay     # 실행 중인 서버로 시연 점검
 .\.venv\Scripts\python.exe contracts\validate.py             # 계약 예시 검증
 ```
@@ -148,7 +184,7 @@ Invoke-RestMethod "$b/api/dashboard?lesson=3"
 
 ## 검증 범위
 
-pytest 34개, replay 시연(`scripts/demo.py --mode replay`)과 Upstage Solar Pro 4 실제 생성(`scripts/check_llm.py --all`, `scripts/demo.py --mode live`)을 통과했다. 외부 검색(Brave)은 키를 아직 넣지 않아 모의 서버로만 검증했다. 실제 사용 전 소량으로 시험 호출을 권장한다.
+pytest 39개, replay 시연(`scripts/demo.py --mode replay`)과 Upstage Solar Pro 4 실제 생성(`scripts/check_llm.py --all`, `scripts/demo.py --mode live`)을 통과했다. 외부 검색(Brave)은 키를 아직 넣지 않아 모의 서버로만 검증했다. 실제 사용 전 소량으로 시험 호출을 권장한다.
 
 ## 프론트엔드 (React) 와 표정 Agent (G)
 
@@ -184,3 +220,33 @@ npm.cmd run dev      # http://localhost:5173
 
 - 화면 상단 가운데의 **시연 바**(Figma에는 없는 시연용 조작)로 학생/교사, 3/4차시를 바꾸고 데모를 초기화합니다.
 - 화면은 1440px 데스크톱 시안 기준이며, 창이 1280px보다 좁으면 가로 스크롤됩니다.
+
+## 배포: 백엔드 Render + 프런트엔드 Vercel
+
+### 1) 백엔드 → Render
+
+1. Render **New → Blueprint** → 이 GitHub 저장소 선택. 루트의 `render.yaml`대로 웹 서비스 `geobugi-backend`가 만들어집니다.
+   (직접 만들 때: New → Web Service, Runtime Python, Build `pip install -r requirements.txt`, Start `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`)
+2. 환경변수:
+
+   | 이름 | 값 | 비고 |
+   |---|---|---|
+   | `RUN_MODE` | `replay` | live를 쓰려면 `live`와 `LLM_BASE_URL`·`LLM_MODEL`·`LLM_API_KEY`(·`SEARCH_API_KEY`) |
+   | `ALLOW_DEMO_RESET` | `true` | 시연 바의 초기화용. 주소를 아는 누구나 초기화·모드 전환 가능 |
+   | `FRONTEND_ORIGINS` | `https://<프로젝트>.vercel.app` | Vercel 주소(끝에 `/` 없이). 여러 개면 쉼표로 구분 |
+
+   Python 버전은 `.python-version`(3.13)을 따릅니다.
+3. 배포 후 `https://<서비스>.onrender.com/api/dashboard?lesson=3`이 JSON을 주는지 확인합니다.
+
+### 2) 프런트엔드 → Vercel
+
+1. Vercel **New Project** → 같은 저장소 선택 → **Root Directory를 `frontend`로 지정**. Framework Preset은 Vite(자동 감지), 빌드 설정은 기본값.
+2. 환경변수 `VITE_API_BASE` = `https://<서비스>.onrender.com` (빌드 때 들어가므로 바꾸면 **재배포** 필요).
+3. 배포된 Vercel 주소를 Render의 `FRONTEND_ORIGINS`에 넣고 저장(Render가 자동 재시작).
+
+### 주의
+
+- **Render 무료 플랜은 15분간 요청이 없으면 잠들고, 그때 SQLite 파일이 지워져 시드 상태로 돌아갑니다.** 깨어날 때 약 1분 걸립니다. 재배포·재시작 때도 마찬가지입니다.
+  시연 몇 분 전에 접속해 깨우고 초기화한 뒤 진행하세요. 서버가 하나라 깨어 있는 동안은 학생 기록이 교사 대시보드에 그대로 보입니다.
+- 기록을 계속 보존하려면 유료 플랜(Starter 이상)으로 바꾸고 **Disk**를 추가해 마운트 경로를 `/var/data`로, 환경변수 `DB_PATH=/var/data/geobugi-demo.db`로 지정합니다.
+- 브라우저에 `서버(...)에 연결할 수 없습니다`가 뜨면 `FRONTEND_ORIGINS`(CORS)와 `VITE_API_BASE` 주소를 확인하세요. Vercel 미리보기(Preview) 주소는 매번 달라 허용 목록에 없으면 막힙니다.
