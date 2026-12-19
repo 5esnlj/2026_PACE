@@ -1,4 +1,6 @@
 """replay 모드 인수 테스트: 시연 순서, 오류 응답, 초기화, 재시작, 저장 롤백."""
+import json
+
 import pytest
 
 from backend import contracts
@@ -50,7 +52,7 @@ def test_demo_sequence(client):
     assert evaluation["evaluation_id"] == 105  # 시드 평가가 102–104이므로 예시의 101과 다르다
     scores = evaluation["result"]["scores"]
     assert [scores[k] for k in ("validity", "reliability", "appropriateness", "fairness")] == [1, None, 1, 1]
-    assert evaluation["result"]["feedback"][0]["path"] == "/claim"
+    assert evaluation["result"]["feedback"][0]["path"] == "/rebuttal"
 
     assert chat3(client, 105)["reply"] == add_bugi(ex("ChatResponse")["reply"])
 
@@ -166,17 +168,45 @@ def test_chat_pair_rolls_back_on_failure(client, monkeypatch):
     calls = {"n": 0}
     original = Database._insert_message
 
-    def flaky(c, values, role, text, origin):
+    def flaky(c, values, role, text, origin, verdict=None):
         calls["n"] += 1
         if calls["n"] == 2:
             raise RuntimeError("디스크 오류")
-        return original(c, values, role, text, origin)
+        return original(c, values, role, text, origin, verdict)
 
     monkeypatch.setattr(Database, "_insert_message", staticmethod(flaky))
     resp = client.post("/api/chat", json=dict(ex("ChatRequest"), evaluation_id=eid))
     assert resp.status_code == 500
     assert check("DashboardResponse", client.get("/api/dashboard?lesson=3"))["total_chat_turns"] == 0
     assert check("DetailResponse", client.get("/api/dashboard/1?lesson=3"))["history"] == []
+
+
+def test_replay_plays_every_guide_conversation_and_keeps_verdicts_internal(client, tmp_path):
+    """가이드 기반 대화 예시를 모두 재생한다. 내부 판정은 DB에만 저장되고 응답에는 나오지 않는다."""
+    import sqlite3
+
+    eid = evaluate(client)["evaluation_id"]
+    verdicts = contracts.load_json("internal_verdicts.json")
+    names = sorted(k for k in contracts.load_json("examples.json") if k.startswith("ChatRequest"))
+    assert len(names) > 20
+    for name in names:
+        req = ex(name)
+        if req["lesson"] == 3:
+            req["evaluation_id"] = eid
+        resp = client.post("/api/chat", json=req)
+        body = check("ChatResponse", resp)
+        assert set(body) == {"reply", "origin", "expression"}
+        assert "verdict" not in resp.text and "재검토" not in resp.text and "타당" not in resp.text
+        if req["mode"] != "opponent_simulation":
+            assert body["reply"].rstrip(".?!").endswith("부기")
+    with sqlite3.connect(tmp_path / "t.db") as db:
+        stored = db.execute("SELECT role, verdict FROM messages ORDER BY id").fetchall()
+        analysis = json.loads(db.execute("SELECT analysis_json FROM evaluations WHERE id = ?", (eid,)).fetchone()[0])
+    assert [v for role, v in stored if role == "user"] == [verdicts["chat"].get(n) for n in names]
+    assert all(v is None for role, v in stored if role == "assistant")
+    assert analysis["verdicts"] == verdicts["evaluation"]
+    detail = client.get("/api/dashboard/1?lesson=3").text
+    assert "verdict" not in detail and "재검토" not in detail
 
 
 def test_replay_makes_no_network_calls(make_client):

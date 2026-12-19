@@ -1,0 +1,29 @@
+{
+  "evaluation": {
+    "F01": "재검토",
+    "F02": "재검토",
+    "F03": "보완"
+  },
+  "chat": {
+    "ChatRequest": "재검토",
+    "ChatRequest_F01_2": "재검토",
+    "ChatRequest_F01_3": "타당",
+    "ChatRequest_F01_4": "보완",
+    "ChatRequest_F01_5": "재검토",
+    "ChatRequest_F01_6": "타당",
+    "ChatRequest_F01_7": "타당",
+    "ChatRequest_F01_9": "보완",
+    "ChatRequest_F02_1": "재검토",
+    "ChatRequest_F02_2": "타당",
+    "ChatRequest_F02_3": "보완",
+    "ChatRequest_F03_1": "보완",
+    "ChatRequest_F03_3": "타당",
+    "ChatRequest_critical_reading_2": "타당",
+    "ChatRequest_critical_reading_3": "타당",
+    "ChatRequest_critical_reading_4": "재검토",
+    "ChatRequest_critical_reading_6": "타당",
+    "ChatRequest_cross_examination": "타당",
+    "ChatRequest_cross_examination_2": "보완",
+    "ChatRequest_cross_examination_3": "타당"
+  }
+}

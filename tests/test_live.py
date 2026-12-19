@@ -213,6 +213,19 @@ def test_f_retries_once_when_reply_repeats_previous_question(live):
     assert r["reply"] == "그럼 어디서 100명을 고르면 좋을까, 부기?"
 
 
+def test_f_rewrites_with_rejected_reply_when_repeating_twice(live):
+    client, llm = live
+    eid = check("EvaluateResponse", client.post("/api/evaluate", json=ex("EvaluateRequest")))["evaluation_id"]
+    same = "그 설문 20명이 주민 전체를 대표할 수 있을까?"
+    replies = iter([same, same, same, "누가 그렇게 말했는지부터 대."])
+    llm.overrides["F"] = lambda p: {"reply": next(replies)}
+    req = dict(ex("ChatRequest"), evaluation_id=eid)
+    client.post("/api/chat", json=req)
+    r = check("ChatResponse", client.post("/api/chat", json=dict(req, message="실내로 들어가겠지?")))
+    assert r["reply"] == "누가 그렇게 말했는지부터 대, 부기."
+    assert "## 다시 쓰기" in [s for a, s in llm.systems if a == "F"][-1]
+
+
 def test_add_bugi_ending():
     assert add_bugi("근거가 부족해.") == "근거가 부족해, 부기."
     assert add_bugi("다시 생각해 볼래?") == "다시 생각해 볼래, 부기?"
@@ -240,3 +253,52 @@ def test_repeated_questions_push_next_reply_to_a_judgment(live):
     assert "질문하지 말고" not in systems[1] and "질문하지 말고" in systems[2]
     assert "이번 답변 지시" in systems[3] and "이번 답변 지시" not in systems[2]
     assert "깐깐하고 까칠한" in systems[0]
+
+def _db(client):
+    return client.app.state.ctx.db
+
+
+def test_e_verdicts_are_stored_sorted_and_hidden(live):
+    client, llm = live
+
+    def with_verdicts(p):
+        out = ex("EOutput")
+        for f, v in zip(out["feedback"], ("보완", "재검토", "타당")):
+            f["verdict"] = v
+        return out
+
+    llm.overrides["E"] = with_verdicts
+    resp = client.post("/api/evaluate", json=ex("EvaluateRequest"))
+    body = check("EvaluateResponse", resp)
+    assert "verdict" not in resp.text
+    ids = [f["feedback_id"] for f in ex("EOutput")["feedback"]]
+    assert body["result"]["feedback"][0]["feedback_id"] == ids[1]  # 재검토가 맨 앞
+    assert _db(client).evaluation_verdicts(body["evaluation_id"]) == dict(zip(ids, ("보완", "재검토", "타당")))
+
+
+def test_chat_verdict_is_stored_hidden_and_fed_back_as_hint(live):
+    client, llm = live
+    eid = check("EvaluateResponse", client.post("/api/evaluate", json=ex("EvaluateRequest")))["evaluation_id"]
+    replies = iter([{"verdict": "보완", "reply": "근거가 부족해."}, {"verdict": "엉뚱함", "reply": "다시 대 봐."}])
+    llm.overrides["F"] = lambda p: next(replies)
+    req = dict(ex("ChatRequest"), evaluation_id=eid)
+    first = client.post("/api/chat", json=req)
+    check("ChatResponse", first)
+    assert "verdict" not in first.text and "보완" not in first.text
+    client.post("/api/chat", json=dict(req, message="그럼 조사 결과를 더 넣을게"))
+    rows = _db(client).recent_verdicts(1, 3, evaluation_id=eid, feedback_id=req["feedback_id"])
+    assert rows == ["보완", None]  # 알 수 없는 판정은 저장하지 않는다
+    systems = [s for a, s in llm.systems if a == "F"]
+    assert "학생의 최근 답변 판정" not in systems[0]
+    assert "학생의 최근 답변 판정(오래된 순): 보완" in systems[1]
+
+
+def test_message_rules_for_write_request_and_h_answer_request():
+    from backend.agents.roles import _context_hint
+    assert "대신 써 달라고" in _context_hint([], "재반박 문장 좀 써줘")
+    assert "대신 찾아 주지 말고" in _context_hint([], "틀린 데 알려줘", "H")
+    assert "대신 찾아 주지 말고" not in _context_hint([], "틀린 데 알려줘", "F")
+    assert _context_hint([], "재반박 써줘", "J") == ""
+    stuck = [{"role": "user", "content": "모르겠어"}, {"role": "assistant", "content": "좁혀 봐, 부기."}]
+    assert "근거 하나로 좁혀" in _context_hint(stuck, "잘 모르겠어", "H")
+    assert "선생님" in _context_hint(stuck * 2, "모르겠어")

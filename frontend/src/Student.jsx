@@ -5,11 +5,54 @@ import {
   Chip, FeedbackItem, Header, InputField, MODE_LABEL, OutlineCard, ScoreCards, matchPath, outlineItems, pathLabel,
 } from "./ui.jsx";
 
-const SAMPLE3 = ["밖에서 대화하면 시끄럽잖아."];
+// replay 시연용 학생 발화(contracts/examples.json의 ChatRequest* 순서). 아직 보내지 않은 다음 말 하나만 제안한다.
+const SAMPLE3 = {
+  F01: [
+    "재반박은 실내 영업을 계속할 수 있으니까 피해가 크지 않다고 썼어. 이거 괜찮지?",
+    "실내로 들어가겠지?",
+    "그럼 야외 좌석이 많은 가게는 매출이 줄 수 있다는 건 인정할게.",
+    "상인 2는 실내 위주라 상관없대. 피해는 야외 좌석이 많은 가게에만 생겨.",
+    "그냥 피해는 일부 가게뿐이라고 쓰면 안 돼?",
+    "가게별 좌석 수랑 실내 빈자리는 다시 관찰하고, 10시 이후 매출 비중은 상인한테 물어볼게.",
+    "피해가 큰 가게는 자율 관리부터 하고, 3개월 시범 운영하면서 매출 변화를 조사할게.",
+    "거부기가 한번 정리해 주면 안 돼?",
+    "야외 좌석이 절반 넘는 가게는 7곳 중 2곳이고, 7곳 중 5곳은 실내에 빈자리가 있었어. 방문객 15명 중 9명은 실내를 쓰겠대. 10시 이후 매출은 10~20%야. 피해가 큰 가게는 자율 관리부터 하고 3개월 시범 운영으로 기준을 고칠게.",
+  ],
+  F02: [
+    "야외 테이블 때문에 시끄러운 거 맞잖아.",
+    "대기 줄이랑 지나가는 사람들이었어. 야외 테이블만 막으면 해결이 안 되겠네.",
+    "그래도 오후 10시 기준은 그냥 둘래. 주민 1이 밤 11시에도 시끄럽다고 했으니까 10시면 충분해.",
+    "그냥 네가 시키는 대로 고칠게.",
+  ],
+  F03: [
+    "20명 중 10명이 야간 소음을 골랐으니까 충분하지 않아?",
+    "잘 모르겠어.",
+    "상업 골목 옆 주민이야. 골목 ㉮처럼 주택이랑 가게가 섞인 곳으로 좁힐게.",
+    "구청 민원이 늘었다는 거 진짜 맞아?",
+  ],
+};
 const SAMPLE4 = {
-  critical_reading: ["전면 금지는 과하다고 생각해."],
-  cross_examination: ["문제가 발생한 장소는 어디인가요?"],
-  opponent_simulation: ["문제가 발생한 장소는 어디인가요?"],
+  critical_reading: [
+    "B모둠 글에서 틀린 데 어디야? 알려 줘.",
+    "사고랑 무단 주차가 있다는 건 보여 주는데, 전역을 금지해야 한다는 근거는 없어.",
+    "근거 2! 47대 중 31대가 숲길 입구 두 곳에 몰려 있어. 문제가 전역이 아니라 특정 지역에 집중돼 있어.",
+    "사고 기사가 3건밖에 없으니까 안전 문제는 근거가 안 돼.",
+    "이유 3은 뭐가 문제인지 잘 모르겠어.",
+    "아, B모둠 4명이 안 탄다는 거구나. 4명으로 이용자가 적다고 할 수는 없지.",
+  ],
+  cross_examination: [
+    "이용자가 적다는 것을 모둠원 외의 자료로 확인했습니까?",
+    "B모둠은 다른 대안을 생각 안 했잖아요.",
+    "지정 주차구역 같은 대안과 비교했을 때 전면 금지가 더 효과적이라는 근거가 있습니까?",
+  ],
+  opponent_simulation: [
+    "무단 주차 47대 중 31대가 숲길 입구 두 곳에 있는데, 왜 연남동 전역에서 금지해야 합니까?",
+    "이용자가 적다는 것을 모둠원 외의 자료로 확인했습니까?",
+  ],
+};
+const nextSample = (list = [], messages = []) => {
+  const sent = new Set(messages.filter((m) => m.role === "user").map((m) => m.content));
+  return list.filter((s) => !sent.has(s)).slice(0, 1);
 };
 const MODE_CARDS = [
   ["critical_reading", "이 글의 주장과 이유가 서로 잘 이어지나요?"],
@@ -137,7 +180,7 @@ function Lesson3({ view }) {
   const part = focus ? pathLabel(outline, focus.path) : "";
   const send = (message) =>
     chat.send({ lesson: 3, mode: "counterargument", evaluation_id: evaluation.evaluation_id, feedback_id: focusId, message });
-  const suggestions = view.run_mode === "replay" ? SAMPLE3 : [];
+  const suggestions = view.run_mode === "replay" ? nextSample(SAMPLE3[focusId], chat.messages) : [];
 
   if (collapsed && focus) {
     // S-03 창 줄인 화면
@@ -262,7 +305,7 @@ function Lesson4({ view }) {
     );
   }
 
-  const suggestions = replay ? SAMPLE4[mode] : [];
+  const suggestions = replay ? nextSample(SAMPLE4[mode], chat.messages) : [];
   const modeQuestion = MODE_CARDS.find(([k]) => k === mode)[1];
 
   if (collapsed) {
