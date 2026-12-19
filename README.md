@@ -39,6 +39,42 @@ F·H·I는 공통 말투 `prompts/geobugi_persona.md`(깐깐하고 까칠한 코
 
 교사 대시보드는 DB 조회만 하며 LLM·검색을 호출하지 않는다. 개요 버전 비교와 적응형 스캐폴딩은 구현하지 않았다.
 
+### 에이전트 흐름
+
+```mermaid
+flowchart LR
+    subgraph EV["POST /api/evaluate (3차시 개요 평가)"]
+        direction LR
+        O[학생 개요] --> A[A 구조 분석]
+        A --> B[B 논리 검토]
+        A --> S[외부 검색<br/>Brave + 원문 확인] --> C[C 근거 검증]
+        A --> D[D 관점·공정성]
+        B --> E[E 피드백 정리]
+        C --> E
+        D --> E
+    end
+
+    subgraph CH["POST /api/chat (대화)"]
+        direction LR
+        M{대화 모드} -->|3차시 counterargument| F[F 반론 대화]
+        M -->|4차시 critical_reading| H[H 비판적 읽기]
+        M -->|4차시 cross_examination| I[I 반대 신문 점검]
+        M -->|4차시 opponent_simulation| J[J 상대 모둠 역할]
+        F --> G[G 표정 선택]
+        H --> G
+        I --> G
+        J --> G
+    end
+
+    E -->|평가·피드백 저장| DB[(SQLite)]
+    E -.->|학생이 고른 피드백| F
+    G -->|답변·표정·내부 판정 저장| DB
+    DB -->|조회만| T[교사 대시보드]
+```
+
+- B·C·D는 A의 구조 분석을 받아 병렬로 실행된다. replay 모드에서는 LLM·검색 대신 저장된 예시 응답을 쓴다.
+- 대화 에이전트는 같은 맥락의 최근 메시지 12개를 함께 받으며, F·H·I는 거부기 말투(`, 부기`)를 쓴다.
+
 ## 실행
 
 ```powershell
