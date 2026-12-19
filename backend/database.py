@@ -32,7 +32,8 @@ CREATE TABLE IF NOT EXISTS messages (
   role TEXT NOT NULL,
   content TEXT NOT NULL,
   origin TEXT NOT NULL,
-  created_at TEXT NOT NULL);
+  created_at TEXT NOT NULL,
+  verdict TEXT);
 """
 
 
@@ -70,6 +71,9 @@ class Database:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.tx() as c:
             c.executescript(SCHEMA)
+            # 이전 버전 DB에는 내부 판정 칸이 없으므로 추가한다.
+            if "verdict" not in {r["name"] for r in c.execute("PRAGMA table_info(messages)")}:
+                c.execute("ALTER TABLE messages ADD COLUMN verdict TEXT")
             if c.execute("SELECT COUNT(*) FROM teams").fetchone()[0] == 0:
                 self._seed(c)
 
@@ -231,19 +235,42 @@ class Database:
             ).lastrowid
         return evaluation_id, outline_id
 
-    def save_chat_pair(self, base: dict, user_text: str, reply: str, origin: str) -> None:
-        """학생 메시지와 거부기 답변을 한 트랜잭션으로 저장한다."""
+    def save_chat_pair(self, base: dict, user_text: str, reply: str, origin: str, verdict=None) -> None:
+        """학생 메시지와 거부기 답변을 한 트랜잭션으로 저장한다. verdict는 학생 메시지에 대한 내부 판정이다."""
         cols = ("team_id", "lesson", "mode", "evaluation_id", "feedback_id", "target_outline_id")
         with self.tx() as c:
-            for role, text in (("user", user_text), ("assistant", reply)):
-                self._insert_message(c, [base.get(k) for k in cols], role, text, origin)
+            for role, text, v in (("user", user_text, verdict), ("assistant", reply, None)):
+                self._insert_message(c, [base.get(k) for k in cols], role, text, origin, v)
 
     @staticmethod
-    def _insert_message(c, context_values, role, text, origin):
+    def _insert_message(c, context_values, role, text, origin, verdict=None):
         c.execute(
             "INSERT INTO messages (team_id, lesson, mode, evaluation_id, feedback_id, target_outline_id,"
-            " role, content, origin, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            [*context_values, role, text, origin, now()],
+            " role, content, origin, created_at, verdict) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [*context_values, role, text, origin, now(), verdict],
         )
+
+    # --- 내부 판정 조회 (API 응답에는 쓰지 않는다) ---
+    def evaluation_verdicts(self, evaluation_id: int) -> dict:
+        """{feedback_id: '타당'|'보완'|'재검토'}. 판정이 없으면 빈 dict."""
+        with self.tx() as c:
+            row = c.execute("SELECT analysis_json FROM evaluations WHERE id = ?", (evaluation_id,)).fetchone()
+        analysis = _loads(row[0]) if row and row[0] else {}
+        return analysis.get("verdicts") or {}
+
+    def recent_verdicts(self, team_id, lesson, evaluation_id=None, feedback_id=None, target_outline_id=None,
+                        mode=None, limit=3) -> list:
+        """해당 대화에서 학생 메시지의 최근 내부 판정(시간순, 판정 없는 메시지는 None)."""
+        where = "team_id = ? AND lesson = ? AND role = 'user'"
+        args = [team_id, lesson]
+        for col, val in (("evaluation_id", evaluation_id), ("feedback_id", feedback_id),
+                         ("target_outline_id", target_outline_id), ("mode", mode)):
+            if val is not None:
+                where += f" AND {col} = ?"
+                args.append(val)
+        with self.tx() as c:
+            rows = c.execute(f"SELECT verdict FROM messages WHERE {where} ORDER BY id DESC LIMIT ?",
+                             [*args, limit]).fetchall()
+        return [r[0] for r in reversed(rows)]
 
 

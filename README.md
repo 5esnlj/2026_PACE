@@ -163,7 +163,8 @@ npm.cmd install
 npm.cmd run dev      # http://localhost:5173
 ```
 
-- API 주소는 `frontend/.env`의 `VITE_API_BASE`(기본 `http://127.0.0.1:8000`)로 바꿉니다.
+- 프런트엔드는 `/api` 요청을 Vite 프록시로 `http://127.0.0.1:8000` 백엔드에 넘깁니다. 다른 백엔드를 직접 부르려면 `frontend/.env`의 `VITE_API_BASE`를 채웁니다.
+- **링크로 공유(VS Code 포트 포워딩)**: 백엔드(8000)와 프런트엔드(5173)를 모두 켠 뒤, VS Code 아래쪽 패널 **포트(Ports)** 탭 → **포트 전달(Forward a Port)** → `5173` 입력. 생성된 `https://…-5173.….devtunnels.ms` 주소를 공유합니다. 다른 사람이 로그인 없이 열게 하려면 그 줄을 우클릭해 **포트 표시 유형 → Public**으로 바꿉니다. 8000은 전달하지 않아도 됩니다.
 - Agent **G**는 최근 대화를 보고 거부기의 표정을 고릅니다. `POST /api/chat` 응답에 `expression` 필드
   (`neutral|happy|angry|sad|curious|proud|shocked`)가 추가되었고, 프론트가 같은 이름의 이미지를 보여 줍니다.
 - live 모드에서 chat은 대화 에이전트(F·H·I·J 중 하나) → G 순으로 LLM을 2회 호출합니다. G가 실패하거나 잘못된 값을 내면 키워드 규칙으로 표정을 정하므로 대화는 끊기지 않습니다. replay 모드는 저장된 예시의 표정을 씁니다.

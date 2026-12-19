@@ -61,8 +61,9 @@ async def _pipeline(ctx: AppContext, team: dict, outline: dict):
     logic, (verification, hits), perspective = await _gather(
         roles.run_b(ctx.llm, case, parsed), verify(), roles.run_d(ctx.llm, case, parsed)
     )
-    result = await roles.run_e(ctx.llm, case, parsed, logic, verification, perspective)
-    analysis = {"A": parsed, "B": logic, "C": verification, "D": perspective, "hits": hits}
+    verdicts = {}
+    result = await roles.run_e(ctx.llm, case, parsed, logic, verification, perspective, verdicts)
+    analysis = {"A": parsed, "B": logic, "C": verification, "D": perspective, "hits": hits, "verdicts": verdicts}
     return result, analysis
 
 
@@ -81,7 +82,8 @@ async def evaluate(ctx: AppContext, request: dict) -> dict:
     generation, mode = ctx.generation, ctx.run_mode
     async with ctx.team_lock(team["team_id"]):
         if mode == "replay":
-            result, analysis = replay.evaluate(request), {"replay": True}
+            result, verdicts = replay.evaluate(request)
+            analysis = {"replay": True, "verdicts": verdicts}
         else:
             result, analysis = await _pipeline(ctx, team, outline)
         _check_result(result, outline)
@@ -128,8 +130,11 @@ async def chat(ctx: AppContext, request: dict) -> dict:
         if mode == "replay":
             saved = replay.chat(request)
             reply, expression = roles.finish_reply(request["mode"], saved["reply"]), saved["expression"]
+            verdict = saved["verdict"]
         else:
-            reply = await roles.run_chat(ctx.llm, payload)
+            notes = {}
+            reply = await roles.run_chat(ctx.llm, payload, _verdict_hint(ctx, request, links), notes)
+            verdict = notes.get("verdict")
             recent = payload["history"] + [
                 {"role": "user", "content": request["message"], "origin": mode},
                 {"role": "assistant", "content": reply, "origin": mode},
@@ -140,5 +145,14 @@ async def chat(ctx: AppContext, request: dict) -> dict:
                 expression = roles.guess_expression(recent)
         _commit_allowed(ctx, generation)
         base = {"team_id": team["team_id"], "lesson": request["lesson"], "mode": request["mode"], **links}
-        ctx.db.save_chat_pair(base, request["message"], reply, mode)
+        ctx.db.save_chat_pair(base, request["message"], reply, mode, verdict)
     return {"reply": reply, "origin": mode, "expression": expression}
+
+
+def _verdict_hint(ctx: AppContext, request: dict, links: dict) -> str:
+    """DB에 저장된 내부 판정(평가 피드백, 학생의 최근 답변)을 대화 에이전트 힌트로 만든다."""
+    focus = None
+    if request["lesson"] == 3:
+        focus = ctx.db.evaluation_verdicts(links["evaluation_id"]).get(links["feedback_id"])
+    recent = ctx.db.recent_verdicts(request["team_id"], request["lesson"], mode=request["mode"], **links)
+    return roles.verdict_hint(focus, recent)

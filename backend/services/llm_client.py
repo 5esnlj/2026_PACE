@@ -68,8 +68,12 @@ class LLMClient:
         output_contract: str,
         check: Optional[Callable[[dict], None]] = None,
         temperature: float = 0.2,
+        extract: Optional[Callable[[dict], None]] = None,
     ) -> dict:
-        """입력 검증 → 호출 → JSON 파싱 → 출력 검증 → 객체 반환. 장애나 잘못된 출력은 1회 재시도한다."""
+        """입력 검증 → 호출 → JSON 파싱 → 출력 검증 → 객체 반환. 장애나 잘못된 출력은 1회 재시도한다.
+
+        extract는 계약 밖 내부 값(예: verdict)을 출력 검증 전에 꺼내 가는 함수다.
+        """
         try:
             contracts.check(input_contract, payload)
         except ValidationError as e:
@@ -85,6 +89,8 @@ class LLMClient:
             status = "ok"
             try:
                 out = _parse_json(await self._chat(COMMON_RULES + system_prompt, user, temperature))
+                if extract:
+                    extract(out)
                 contracts.check(output_contract, out)
                 if check:
                     check(out)
