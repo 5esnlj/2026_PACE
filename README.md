@@ -43,7 +43,7 @@ F·H·I는 공통 말투 `prompts/geobugi_persona.md`(깐깐하고 까칠한 코
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt   # 실행용 requirements.txt + pytest
 Copy-Item .env.example .env        # 필요 시 수정
 $env:ALLOW_DEMO_RESET = "true"
 .\.venv\Scripts\python.exe -m uvicorn backend.main:app --port 8000
@@ -119,7 +119,7 @@ Solar Pro 4는 추론(reasoning)이 기본 꺼져 있어 JSON 응답을 그대�
 > `scripts\demo.py`는 서버가 **다른 터미널에서 실행 중**(`ALLOW_DEMO_RESET=true`)이어야 합니다.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q                      # 모의 LLM/검색 34개, 키 불필요
+.\.venv\Scripts\python.exe -m pytest -q                      # 모의 LLM/검색 39개, 키 불필요
 .\.venv\Scripts\python.exe scripts\demo.py --mode replay     # 실행 중인 서버로 시연 점검
 .\.venv\Scripts\python.exe contracts\validate.py             # 계약 예시 검증
 ```
@@ -148,7 +148,7 @@ Invoke-RestMethod "$b/api/dashboard?lesson=3"
 
 ## 검증 범위
 
-pytest 34개, replay 시연(`scripts/demo.py --mode replay`)과 Upstage Solar Pro 4 실제 생성(`scripts/check_llm.py --all`, `scripts/demo.py --mode live`)을 통과했다. 외부 검색(Brave)은 키를 아직 넣지 않아 모의 서버로만 검증했다. 실제 사용 전 소량으로 시험 호출을 권장한다.
+pytest 39개, replay 시연(`scripts/demo.py --mode replay`)과 Upstage Solar Pro 4 실제 생성(`scripts/check_llm.py --all`, `scripts/demo.py --mode live`)을 통과했다. 외부 검색(Brave)은 키를 아직 넣지 않아 모의 서버로만 검증했다. 실제 사용 전 소량으로 시험 호출을 권장한다.
 
 ## 프론트엔드 (React) 와 표정 Agent (G)
 
@@ -184,3 +184,24 @@ npm.cmd run dev      # http://localhost:5173
 
 - 화면 상단 가운데의 **시연 바**(Figma에는 없는 시연용 조작)로 학생/교사, 3/4차시를 바꾸고 데모를 초기화합니다.
 - 화면은 1440px 데스크톱 시안 기준이며, 창이 1280px보다 좁으면 가로 스크롤됩니다.
+
+## Vercel 배포 (일회성 replay 시연용)
+
+루트 `app.py`가 Vercel FastAPI 진입점입니다. 빌드 때 `frontend/dist`를 만들고, 한 함수가 `/api/*`와 프론트 화면을 함께 서빙합니다(같은 주소라 CORS·`VITE_API_BASE` 설정 불필요). 로컬 실행 방법은 위와 같습니다.
+
+1. Vercel **New Project** → 이 GitHub 저장소 선택. **Root Directory는 비워 둠(저장소 루트)**, Framework Preset은 자동 감지(FastAPI).
+   빌드 명령·함수 설정은 `vercel.json`에 있습니다.
+2. 환경변수(Settings → Environment Variables):
+
+   | 이름 | 값 | 비고 |
+   |---|---|---|
+   | `RUN_MODE` | `replay` | 키 없이 예비 시연. live를 쓰려면 `LLM_*`(·`SEARCH_API_KEY`)도 넣음 |
+   | `ALLOW_DEMO_RESET` | `true` 또는 `false` | `true`면 시연 바의 초기화가 동작하지만 링크를 아는 누구나 초기화·모드 전환 가능 |
+
+   `DB_PATH`는 넣지 않아도 Vercel에서는 자동으로 `/tmp/geobugi-demo.db`를 씁니다.
+3. Deploy 후 `https://<프로젝트>.vercel.app/` 접속, `…/api/dashboard?lesson=3`이 JSON을 주는지 확인.
+
+제약(시연용으로 감수):
+- SQLite는 `/tmp`(인스턴스별·임시)에 있어 **인스턴스가 새로 뜨거나 여러 개로 나뉘면 기록이 시드로 돌아가거나 화면마다 다를 수 있습니다.** 시연 직전에 한 번 초기화하고, 한 사람이 연속으로 진행하세요. 기록 보존이 필요하면 백엔드를 Render/Railway 등 상시 서버로 옮겨야 합니다.
+- 실행 모드·동시 실행 잠금은 메모리에 있어 인스턴스끼리 공유되지 않습니다.
+- live 모드의 평가(A→B·C·D→E)는 수십 초 걸릴 수 있습니다. 함수 최대 시간은 `vercel.json`의 `maxDuration: 300`초입니다.
