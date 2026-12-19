@@ -1,5 +1,5 @@
 // 비워 두면 같은 주소의 /api로 보내고, Vite가 백엔드(127.0.0.1:8000)로 넘긴다(포트 포워딩 링크 하나로 시연 가능).
-const BASE = import.meta.env.VITE_API_BASE || "";
+const BASE = (import.meta.env.VITE_API_BASE || "").replace(/\/+$/, "");
 const TEAM_ID = 1;
 
 async function request(method, path, body) {

@@ -185,23 +185,32 @@ npm.cmd run dev      # http://localhost:5173
 - 화면 상단 가운데의 **시연 바**(Figma에는 없는 시연용 조작)로 학생/교사, 3/4차시를 바꾸고 데모를 초기화합니다.
 - 화면은 1440px 데스크톱 시안 기준이며, 창이 1280px보다 좁으면 가로 스크롤됩니다.
 
-## Vercel 배포 (일회성 replay 시연용)
+## 배포: 백엔드 Render + 프런트엔드 Vercel
 
-루트 `app.py`가 Vercel FastAPI 진입점입니다. 빌드 때 `frontend/dist`를 만들고, 한 함수가 `/api/*`와 프론트 화면을 함께 서빙합니다(같은 주소라 CORS·`VITE_API_BASE` 설정 불필요). 로컬 실행 방법은 위와 같습니다.
+### 1) 백엔드 → Render
 
-1. Vercel **New Project** → 이 GitHub 저장소 선택. **Root Directory는 비워 둠(저장소 루트)**, Framework Preset은 자동 감지(FastAPI).
-   빌드 명령·함수 설정은 `vercel.json`에 있습니다.
-2. 환경변수(Settings → Environment Variables):
+1. Render **New → Blueprint** → 이 GitHub 저장소 선택. 루트의 `render.yaml`대로 웹 서비스 `geobugi-backend`가 만들어집니다.
+   (직접 만들 때: New → Web Service, Runtime Python, Build `pip install -r requirements.txt`, Start `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`)
+2. 환경변수:
 
    | 이름 | 값 | 비고 |
    |---|---|---|
-   | `RUN_MODE` | `replay` | 키 없이 예비 시연. live를 쓰려면 `LLM_*`(·`SEARCH_API_KEY`)도 넣음 |
-   | `ALLOW_DEMO_RESET` | `true` 또는 `false` | `true`면 시연 바의 초기화가 동작하지만 링크를 아는 누구나 초기화·모드 전환 가능 |
+   | `RUN_MODE` | `replay` | live를 쓰려면 `live`와 `LLM_BASE_URL`·`LLM_MODEL`·`LLM_API_KEY`(·`SEARCH_API_KEY`) |
+   | `ALLOW_DEMO_RESET` | `true` | 시연 바의 초기화용. 주소를 아는 누구나 초기화·모드 전환 가능 |
+   | `FRONTEND_ORIGINS` | `https://<프로젝트>.vercel.app` | Vercel 주소(끝에 `/` 없이). 여러 개면 쉼표로 구분 |
 
-   `DB_PATH`는 넣지 않아도 Vercel에서는 자동으로 `/tmp/geobugi-demo.db`를 씁니다.
-3. Deploy 후 `https://<프로젝트>.vercel.app/` 접속, `…/api/dashboard?lesson=3`이 JSON을 주는지 확인.
+   Python 버전은 `.python-version`(3.13)을 따릅니다.
+3. 배포 후 `https://<서비스>.onrender.com/api/dashboard?lesson=3`이 JSON을 주는지 확인합니다.
 
-제약(시연용으로 감수):
-- SQLite는 `/tmp`(인스턴스별·임시)에 있어 **인스턴스가 새로 뜨거나 여러 개로 나뉘면 기록이 시드로 돌아가거나 화면마다 다를 수 있습니다.** 시연 직전에 한 번 초기화하고, 한 사람이 연속으로 진행하세요. 기록 보존이 필요하면 백엔드를 Render/Railway 등 상시 서버로 옮겨야 합니다.
-- 실행 모드·동시 실행 잠금은 메모리에 있어 인스턴스끼리 공유되지 않습니다.
-- live 모드의 평가(A→B·C·D→E)는 수십 초 걸릴 수 있습니다. 함수 최대 시간은 `vercel.json`의 `maxDuration: 300`초입니다.
+### 2) 프런트엔드 → Vercel
+
+1. Vercel **New Project** → 같은 저장소 선택 → **Root Directory를 `frontend`로 지정**. Framework Preset은 Vite(자동 감지), 빌드 설정은 기본값.
+2. 환경변수 `VITE_API_BASE` = `https://<서비스>.onrender.com` (빌드 때 들어가므로 바꾸면 **재배포** 필요).
+3. 배포된 Vercel 주소를 Render의 `FRONTEND_ORIGINS`에 넣고 저장(Render가 자동 재시작).
+
+### 주의
+
+- **Render 무료 플랜은 15분간 요청이 없으면 잠들고, 그때 SQLite 파일이 지워져 시드 상태로 돌아갑니다.** 깨어날 때 약 1분 걸립니다. 재배포·재시작 때도 마찬가지입니다.
+  시연 몇 분 전에 접속해 깨우고 초기화한 뒤 진행하세요. 서버가 하나라 깨어 있는 동안은 학생 기록이 교사 대시보드에 그대로 보입니다.
+- 기록을 계속 보존하려면 유료 플랜(Starter 이상)으로 바꾸고 **Disk**를 추가해 마운트 경로를 `/var/data`로, 환경변수 `DB_PATH=/var/data/geobugi-demo.db`로 지정합니다.
+- 브라우저에 `서버(...)에 연결할 수 없습니다`가 뜨면 `FRONTEND_ORIGINS`(CORS)와 `VITE_API_BASE` 주소를 확인하세요. Vercel 미리보기(Preview) 주소는 매번 달라 허용 목록에 없으면 막힙니다.
